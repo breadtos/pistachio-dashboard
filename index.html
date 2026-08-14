@@ -247,6 +247,43 @@ html[data-theme="dark"] .modal-meta b{color:var(--accent)}
 </head>
 <body>
 
+<!-- ===================== PASSWORD GATE ===================== -->
+<style>
+  .gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;
+        background:linear-gradient(135deg,#1B4332 0%,#2D6A4F 55%,#40916C 100%);}
+  .gate-card{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:34px 28px;text-align:center;
+             box-shadow:0 18px 50px rgba(0,0,0,.32);}
+  .gate-lock{width:66px;height:66px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;
+             justify-content:center;font-size:30px;background:#D8F3DC;}
+  .gate-title{margin:0;font-size:1.4rem;font-weight:800;color:#1B4332;letter-spacing:.2px;}
+  .gate-sub{margin:5px 0 22px;font-size:.78rem;font-weight:700;color:#40916C;text-transform:uppercase;letter-spacing:1.6px;}
+  .gate-input{width:100%;padding:13px 15px;border:2px solid #d7e3dc;border-radius:10px;font-size:1rem;
+              outline:none;background:#fff;color:#1d2b26;transition:border-color .15s;}
+  .gate-input:focus{border-color:#40916C;}
+  .gate-btn{width:100%;margin-top:12px;padding:13px;border:none;border-radius:10px;cursor:pointer;background:#1B4332;
+            color:#fff;font-size:.98rem;font-weight:700;letter-spacing:.3px;transition:background .15s;}
+  .gate-btn:hover{background:#40916C;}
+  .gate-err{min-height:20px;margin-top:12px;color:#c0392b;font-size:.85rem;font-weight:600;opacity:0;transition:opacity .15s;}
+  .gate-err.show{opacity:1;}
+  @keyframes gateShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
+                       30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+  .gate-card.shake{animation:gateShake .5s;}
+</style>
+<div id="gate" class="gate">
+  <div class="gate-card" id="gateCard">
+    <div class="gate-lock" aria-hidden="true">🔒</div>
+    <h1 class="gate-title">Pistachio Sweets</h1>
+    <div class="gate-sub">Live Dashboard</div>
+    <form id="gateForm" autocomplete="off">
+      <input id="gatePass" class="gate-input" type="password" placeholder="Enter password"
+             aria-label="Password" autocomplete="current-password"/>
+      <button class="gate-btn" type="submit">Unlock</button>
+    </form>
+    <div id="gateErr" class="gate-err" role="alert"></div>
+  </div>
+</div>
+<!-- =================== END PASSWORD GATE =================== -->
+
 <div class="navbar">
   <div class="logo">🍃 <span>Pistachio Sweets</span></div>
   <div class="clock">
@@ -1731,7 +1768,57 @@ function init(){
   loadAll();
   refreshTimer = setInterval(loadAll, REFRESH_MS);
 }
-document.addEventListener('DOMContentLoaded', init);
+/* ---------- PASSWORD GATE ----------
+   Client-side gate: keeps casual visitors out of the dashboard UI. The stored
+   value is the SHA-256 of the password, never the password itself. Unlock is
+   remembered in sessionStorage, so it survives a refresh but clears when the
+   browser closes. NOTE: this gates the UI only — it is not a server-side
+   access control (see the deploy notes). */
+const GATE_HASH = '5ca902a4ac8334775a77b1cd5b1726d92b7c9854b9c1e28e0e4682f945861f9e';
+const GATE_KEY  = 'pista_dash_auth';
+
+async function sha256Hex(str){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+function gateUnlocked(){
+  try { return sessionStorage.getItem(GATE_KEY) === GATE_HASH; } catch(e){ return false; }
+}
+function unlockDashboard(){
+  const g = document.getElementById('gate');
+  if (g) g.remove();
+  init();
+}
+async function submitGate(ev){
+  if (ev) ev.preventDefault();
+  const inp = document.getElementById('gatePass');
+  const err = document.getElementById('gateErr');
+  const card = document.getElementById('gateCard');
+  const val = inp.value || '';
+  if (!val) return;
+  let hash = '';
+  try { hash = await sha256Hex(val); }
+  catch(e){ err.textContent = 'Secure hashing is unavailable in this browser.'; err.classList.add('show'); return; }
+  if (hash === GATE_HASH){
+    try { sessionStorage.setItem(GATE_KEY, GATE_HASH); } catch(e){}
+    unlockDashboard();
+  } else {
+    err.textContent = 'Incorrect password. Please try again.';
+    err.classList.add('show');
+    inp.value = ''; inp.focus();
+    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  }
+}
+function bootGate(){
+  // Apply the saved theme first so the page behind the gate is already themed.
+  let saved = 'light';
+  try { saved = localStorage.getItem('pista_theme') || 'light'; } catch(e){}
+  applyTheme(saved);
+  if (gateUnlocked()){ unlockDashboard(); return; }   // already unlocked this session
+  document.getElementById('gateForm').addEventListener('submit', submitGate);
+  document.getElementById('gatePass').focus();
+}
+document.addEventListener('DOMContentLoaded', bootGate);
 </script>
 </body>
 </html>
