@@ -315,6 +315,7 @@ html[data-theme="dark"] .modal-meta b{color:var(--accent)}
 <div class="shell">
   <nav class="sidebar" id="sidebar">
     <a href="#kpis" class="active">📊 <span>KPIs <span class="arabic" style="font-size:.8rem;opacity:.7">المؤشرات</span></span></a>
+    <a href="#odooboards">🧩 <span>Odoo Boards <span class="arabic" style="font-size:.8rem;opacity:.7">لوحات أودو</span></span></a>
     <a href="#sales">📈 <span>Sales <span class="arabic" style="font-size:.8rem;opacity:.7">المبيعات</span></span></a>
     <a href="#aggregators">🛵 <span>Aggregators <span class="arabic" style="font-size:.8rem;opacity:.7">التطبيقات</span></span></a>
     <a href="#topproducts">🏆 <span>Top Products <span class="arabic" style="font-size:.8rem;opacity:.7">الأكثر مبيعاً</span></span></a>
@@ -338,6 +339,12 @@ html[data-theme="dark"] .modal-meta b{color:var(--accent)}
       <div class="kpi-grid" id="kpiGrid">
         <div class="loader" style="grid-column:1/-1"><div class="ring"></div>Loading KPIs…</div>
       </div>
+    </section>
+
+    <!-- SECTION 1b: ODOO DASHBOARD BOARDS (driven entirely by ps.dashboard.item config) -->
+    <section class="section" id="odooboards">
+      <div class="section-title">🧩 Odoo Dashboard Boards <span class="ar arabic">لوحات أودو</span></div>
+      <div id="odooBox"><div class="loader"><div class="ring"></div>Loading boards…</div></div>
     </section>
 
     <!-- SECTION 2: Sales Chart -->
@@ -397,6 +404,7 @@ html[data-theme="dark"] .modal-meta b{color:var(--accent)}
 
 <nav class="bottomnav" id="bottomnav">
   <a href="#kpis" class="active"><span>📊</span>KPIs</a>
+  <a href="#odooboards"><span>🧩</span>Boards</a>
   <a href="#sales"><span>📈</span>Sales</a>
   <a href="#aggregators"><span>🛵</span>Apps</a>
   <a href="#topproducts"><span>🏆</span>Top</a>
@@ -826,6 +834,93 @@ async function loadKPIs(){
     if (e.cors) showCorsBanner();
     box.innerHTML = '<div style="grid-column:1/-1">'+errBox('kpis')+'</div>';
     throw e;
+  }
+}
+
+/* --- SECTION 1b: ODOO DASHBOARD BOARDS (config-driven) ---
+   Renders whatever ps.dashboard.item currently defines on each ps.dashboard.board,
+   via the module's own get_board_data(). Adding, renaming, re-pointing or deleting a
+   widget in Odoo therefore flows straight through to this page with no edit here. */
+async function loadOdooBoards(){
+  const box = document.getElementById('odooBox');
+  box.innerHTML = loader('Loading boards…');
+  try{
+    const from = bhDateString(PERIOD.from), to = bhDateString(PERIOD.to - 1);
+    const [boards, cfg] = await Promise.all([
+      searchRead('ps.dashboard.board', [], ['name']),
+      searchRead('ps.dashboard.item', [], ['aggregation','measure_field_id'])
+    ]);
+    // get_board_data does not say whether a measure is money or a count, so take that
+    // from the item config: count aggregation, or no measure field at all -> plain number.
+    const plain = {};
+    cfg.forEach(i => { plain[i.id] = (i.aggregation === 'count') || !i.measure_field_id; });
+    const fmtVal = (id, v) => plain[id] ? fmtNum(Math.round(Number(v)||0)) : fmtCur(v);
+
+    let html = '';
+    for (const b of boards){
+      const data = await odoo('ps.dashboard.board', 'get_board_data', [[b.id]],
+        {date_filter_type:'custom', date_from:from, date_to:to});
+      const items = (data.items || []).slice()
+        .sort((x,y) => (x.grid_row - y.grid_row) || (x.grid_col - y.grid_col));
+      if (!items.length) continue;
+      html += '<div class="card" style="margin-bottom:14px">';
+      html += '<div class="section-title" style="margin:0 0 10px">' + esc(b.name) + '</div>';
+
+      const vals = items.filter(i => !(i.group_data && i.group_data.length) && !(i.list_data && i.list_data.rows));
+      if (vals.length){
+        html += '<div class="kpi-grid">';
+        vals.forEach(i => {
+          html += '<div class="kpi" style="background:' + esc(i.background_color || '#1f2937')
+            + ';color:' + esc(i.font_color || '#ffffff') + '">'
+            + '<div class="val">' + fmtVal(i.id, i.value) + '</div>'
+            + '<div class="lbl">' + esc(i.name) + '</div>'
+            + (i.section ? '<div style="opacity:.55;font-size:.68rem">' + esc(i.section) + '</div>' : '')
+            + '</div>';
+        });
+        html += '</div>';
+      }
+
+      items.filter(i => i.group_data && i.group_data.length).forEach(i => {
+        const tot = i.group_data.reduce((s,r) => s + (Number(r.value)||0), 0);
+        html += '<div class="table-wrap" style="margin-top:12px"><table><thead>'
+          + '<tr><th colspan="2">' + esc(i.name)
+          + ' <span style="opacity:.55;font-weight:400">by ' + esc(i.group_by_field || '') + '</span></th></tr>'
+          + '</thead><tbody>';
+        i.group_data.slice(0,20).forEach(r => {
+          html += '<tr><td>' + esc(r.label) + '</td><td style="text-align:right">' + fmtVal(i.id, r.value) + '</td></tr>';
+        });
+        if (i.group_data.length > 20){
+          html += '<tr><td colspan="2" style="opacity:.55">… +' + (i.group_data.length - 20) + ' more groups</td></tr>';
+        }
+        html += '<tr><td><b>Total</b></td><td style="text-align:right"><b>' + fmtVal(i.id, tot) + '</b></td></tr>'
+          + '</tbody></table></div>';
+      });
+
+      items.filter(i => i.list_data && i.list_data.rows && i.list_data.rows.length).forEach(i => {
+        const cols = i.list_data.columns || [];
+        html += '<div class="table-wrap" style="margin-top:12px"><table><thead>'
+          + '<tr><th colspan="' + cols.length + '">' + esc(i.name) + '</th></tr><tr>';
+        cols.forEach(c => { html += '<th>' + esc(c) + '</th>'; });
+        html += '</tr></thead><tbody>';
+        i.list_data.rows.slice(0,10).forEach(r => {
+          html += '<tr>';
+          cols.forEach(c => {
+            const v = r[c];
+            html += (typeof v === 'number')
+              ? '<td style="text-align:right">' + fmtCur(v) + '</td>'
+              : '<td>' + esc(v == null ? '—' : v) + '</td>';
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+      });
+      html += '</div>';
+    }
+    box.innerHTML = html || '<div class="card">No dashboard widgets are configured in Odoo.</div>';
+  }catch(e){
+    console.error('Odoo boards load error:', e);
+    if (e.cors) showCorsBanner();
+    box.innerHTML = '<div class="card">' + errBox('odooboards') + '</div>';
   }
 }
 
@@ -1614,7 +1709,7 @@ const KPI_DRILL = {
    ORCHESTRATION
    ======================================================================= */
 const SECTIONS = {
-  kpis: loadKPIs, sales: loadSales, aggregators: loadAggregators,
+  kpis: loadKPIs, odooboards: loadOdooBoards, sales: loadSales, aggregators: loadAggregators,
   topproducts: loadTopProducts, inventory: loadInventory,
   invoices: loadInvoices, monthly: loadMonthly, payments: loadPayments
 };
@@ -1634,7 +1729,7 @@ async function loadAll(){
     // KPIs first (also fetches inventory data used by section 5), then the rest in parallel
     await loadKPIs().catch(()=>{});
     await Promise.all([
-      loadSales(), loadAggregators(), loadTopProducts(),
+      loadOdooBoards(), loadSales(), loadAggregators(), loadTopProducts(),
       loadInventory(), loadInvoices(), loadMonthly(), loadPayments()
     ]);
     document.getElementById('lastUpdate').textContent =
