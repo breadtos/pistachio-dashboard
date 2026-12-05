@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8A6F4D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pistachio Sweets — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#EFE6D6;--card:#FBF7EE;--ink:#2B2218;--mut:#7D6F5C;--line:#E0D4BF;
+  --head:#8A6F4D;--head2:#77603F;--acc:#6B5334;--soft:#E6DAC4;
+  /* channel colours: bound to the entity, never reassigned */
+  --pos:#2E7D4F;--b2b:#2F6FB3;--tal:#F26A1B;--web:#7A5BC7;--kee:#E5A800;--jah:#D8232A;--ahl:#475569;
+  /* status: always with an icon or text label, never colour alone */
+  --good:#1A7F37;--warn:#9A6A12;--bad:#B3261E;
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:'IBM Plex Sans',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  font-variant-numeric:tabular-nums;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
+.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:78px}
+a{color:inherit;text-decoration:none}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:40;background:var(--head);color:#FFF9EE;
+  padding:14px 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top b{font-size:17px;font-weight:700;letter-spacing:.2px}
+.top .d{font-size:12.5px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.top .ar{border:1px solid rgba(255,249,238,.45);border-radius:8px;width:28px;height:28px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;background:none;color:inherit}
+.top .ar:active{background:rgba(255,255,255,.18)}
+.top .lbl{min-width:96px;text-align:center}
+.cust{border:1px solid rgba(255,249,238,.45);border-radius:8px;padding:4px 9px;font-size:11.5px;
+  background:none;color:inherit;cursor:pointer;font-family:inherit}
+.cust.on{background:#FFF9EE;color:var(--head2);border-color:#FFF9EE;font-weight:700}
+
+/* ---------- body + cards ---------- */
+.body{padding:12px 12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:10px}
+.lab{font-size:12px;color:var(--mut);font-weight:500;letter-spacing:.2px}
+.big{font-size:42px;font-weight:700;line-height:1.1;margin-top:1px;letter-spacing:-.6px}
+.big small{font-size:15px;font-weight:500;color:var(--mut);margin-left:6px;letter-spacing:0}
+.sub{font-size:12px;color:var(--mut);margin-top:3px}
+.sub b{color:var(--ink);font-weight:600}
+.delta{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;font-weight:600;margin-top:5px}
+.delta.dn{color:var(--bad)}.delta.up{color:var(--good)}.delta.flat{color:var(--mut)}
+.delta span{color:var(--mut);font-weight:400}
+.tap{cursor:pointer}
+.tap:active{filter:brightness(.98)}
+
+/* ---------- bars ---------- */
+.bars{display:flex;align-items:flex-end;gap:6px;height:56px;margin-top:16px}
+.bars i{flex:1;background:var(--soft);border-radius:4px 4px 0 0;display:block;position:relative;min-height:2px;cursor:pointer}
+.bars i.on{background:var(--acc)}
+.bars i.part{background:repeating-linear-gradient(135deg,var(--acc) 0 4px,#B9A482 4px 8px)}
+.bars i em{position:absolute;top:-14px;left:0;right:0;text-align:center;font-style:normal;font-size:9px;color:var(--mut)}
+.bl{display:flex;gap:6px;margin-top:4px}
+.bl span{flex:1;text-align:center;font-size:9.5px;color:var(--mut)}
+
+/* ---------- section head ---------- */
+.h{font-size:12.5px;font-weight:600;color:#4a3d2c;margin:5px 3px 7px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.h a{color:var(--mut);font-weight:400;font-size:11.5px}
+
+/* ---------- channel rows ---------- */
+.ch{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ch:last-child{border:0;padding-bottom:0}.ch:first-child{padding-top:0}
+.dot{width:10px;height:10px;border-radius:3px;flex:none}
+.ch .n{font-size:13px;font-weight:500;width:104px;flex:none;line-height:1.25}
+.ch .n small{display:block;font-size:10.5px;color:var(--mut);font-weight:400}
+.ch .t{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.ch .t b{display:block;height:100%;border-radius:4px}
+.ch .v{font-size:13.5px;font-weight:600;width:52px;text-align:right;flex:none}
+.ch .pc{font-size:10.5px;color:var(--mut);width:36px;text-align:right;flex:none}
+.ch .pc.u{color:var(--good)}.ch .pc.d{color:var(--bad)}
+.ch.z .n,.ch.z .v{color:#B3A68F;font-weight:400}
+.chev{color:#BFB199;font-size:13px;flex:none}
+
+/* ---------- stat trio ---------- */
+.st{display:flex;gap:8px;margin-bottom:10px}
+.st .card{flex:1;padding:11px 12px;margin:0;min-width:0}
+.mid{font-size:21px;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mid small{font-size:11px;color:var(--mut);font-weight:500;margin-left:3px}
+
+/* ---------- list rows ---------- */
+.li{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px;gap:8px;cursor:pointer}
+.li:last-child{border:0;padding-bottom:0}.li:first-child{padding-top:0}
+.li .a{font-weight:500;flex:1;min-width:0}
+.li .a small{display:block;color:var(--mut);font-weight:400;font-size:11px}
+.li .q{color:var(--mut);font-size:11.5px;width:42px;text-align:right;flex:none}
+.li .b{font-weight:600;width:72px;text-align:right;flex:none}
+.tag{font-size:10px;font-weight:600;border-radius:5px;padding:1px 6px;background:#F3E3C2;color:var(--warn);margin-left:6px;white-space:nowrap}
+.tag.r{background:#F4D9D6;color:var(--bad)}
+.tag.g{background:#DCEFE0;color:var(--good)}
+
+/* ---------- alerts ---------- */
+.al{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.al:last-child{border:0;padding-bottom:0}.al:first-child{padding-top:0}
+.al .ic{width:22px;height:22px;border-radius:7px;background:#F3E3C2;color:var(--warn);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.al .ic.r{background:#F4D9D6;color:var(--bad)}
+.al .tx{flex:1;font-size:12.5px;font-weight:500;line-height:1.45}
+.al .tx small{display:block;color:var(--mut);font-weight:400;font-size:11px}
+
+/* ---------- ageing ---------- */
+.age{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:11px;gap:2px}
+.age i{display:block;height:100%}
+.agl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px;gap:6px}
+.agl b{color:var(--ink);font-weight:600;display:block}
+.agl span{cursor:pointer}
+
+/* ---------- bottom nav ---------- */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:var(--card);border-top:1px solid var(--line);
+  display:flex;padding:9px 0 max(13px,env(safe-area-inset-bottom));max-width:480px;margin:0 auto}
+.nav button{flex:1;text-align:center;font-size:11.5px;color:var(--mut);font-weight:500;background:none;border:0;
+  font-family:inherit;cursor:pointer;padding:2px 0}
+.nav button b{display:block;font-size:16px;margin-bottom:1px;font-weight:400}
+.nav button.on{color:var(--acc);font-weight:700}
+
+/* ---------- bottom sheet (drill-down) ---------- */
+.ov{position:fixed;inset:0;background:rgba(43,34,24,.5);z-index:60;display:none}
+.ov.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--card);border-radius:22px 22px 0 0;
+  padding:10px 16px max(22px,env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;
+  max-width:480px;margin:0 auto;transform:translateY(100%);transition:transform .22s ease}
+.sheet.on{transform:translateY(0)}
+.grab{width:42px;height:4px;border-radius:2px;background:#D2C5AC;margin:0 auto 14px}
+.sh-head{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px;gap:10px}
+.sh-head .t1{font-size:16px;font-weight:700;line-height:1.25}
+.sh-head .t2{font-size:12px;color:var(--mut);margin-top:2px}
+.sh-head .tot{font-size:24px;font-weight:700;white-space:nowrap}
+.sh-back{background:none;border:0;font-family:inherit;color:var(--acc);font-weight:600;font-size:12.5px;cursor:pointer;padding:0 0 10px}
+.sh-empty{padding:18px 0;text-align:center;color:var(--mut);font-size:12.5px}
+
+/* ---------- misc ---------- */
+.skel{height:14px;border-radius:7px;background:var(--soft);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:.95}}
+.err{padding:16px;text-align:center;color:var(--bad);font-size:12.5px;font-weight:600}
+.err button{margin-top:10px;background:var(--acc);color:#FFF9EE;border:0;border-radius:9px;padding:9px 18px;font-family:inherit;font-weight:700;cursor:pointer}
+.upd{text-align:center;font-size:10.5px;color:var(--mut);padding:4px 0 14px}
+.hatchkey{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px;
+  background:repeating-linear-gradient(135deg,var(--acc) 0 3px,#B9A482 3px 6px)}
+.pick{display:none;background:var(--card);border-bottom:1px solid var(--line);padding:12px}
+.pick.on{display:block}
+.pick .rowf{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.pick label{font-size:11.5px;color:var(--mut);font-weight:600;width:34px}
+.pick input{flex:1;font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+.pre{display:flex;flex-wrap:wrap;gap:6px}
+.pre button{font-family:inherit;font-size:11.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
+  border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:600}
+.pre button.go{background:var(--acc);color:#FFF9EE;border-color:var(--acc)}
+
+/* desktop: keep the phone column centred (the owner's primary device is a phone) */
+@media(min-width:900px){
+  body{background:#D9CFBD}
+  .app{background:var(--bg);min-height:100vh;box-shadow:0 0 40px rgba(43,34,24,.18)}
+}
+
+<!-- ===================== PASSWORD GATE ===================== -->
+<style>
+  .gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;
+        background:linear-gradient(135deg,var(--head2) 0%,#2D6A4F 55%,#40916C 100%);}
+  .gate-card{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:34px 28px;text-align:center;
+             box-shadow:0 18px 50px rgba(0,0,0,.32);}
+  .gate-lock{width:66px;height:66px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;
+             justify-content:center;font-size:30px;background:#D8F3DC;}
+  .gate-title{margin:0;font-size:1.4rem;font-weight:800;color:var(--head2);letter-spacing:.2px;}
+  .gate-sub{margin:5px 0 22px;font-size:.78rem;font-weight:700;color:#40916C;text-transform:uppercase;letter-spacing:1.6px;}
+  .gate-input{width:100%;padding:13px 15px;border:2px solid #d7e3dc;border-radius:10px;font-size:1rem;
+              outline:none;background:#fff;color:#1d2b26;transition:border-color .15s;}
+  .gate-input:focus{border-color:#40916C;}
+  .gate-btn{width:100%;margin-top:12px;padding:13px;border:none;border-radius:10px;cursor:pointer;background:var(--head2);
+            color:#fff;font-size:.98rem;font-weight:700;letter-spacing:.3px;transition:background .15s;}
+  .gate-btn:hover{background:#40916C;}
+  .gate-err{min-height:20px;margin-top:12px;color:#c0392b;font-size:.85rem;font-weight:600;opacity:0;transition:opacity .15s;}
+  .gate-err.show{opacity:1;}
+  @keyframes gateShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
+                       30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+  .gate-card.shake{animation:gateShake .5s;}
+</style></head>
+<body>
+
+<div id="gate" class="gate">
+  <div class="gate-card" id="gateCard">
+    <div class="gate-lock" aria-hidden="true">🔒</div>
+    <h1 class="gate-title">Pistachio Sweets</h1>
+    <div class="gate-sub">Live Dashboard</div>
+    <form id="gateForm" autocomplete="off">
+      <input id="gatePass" class="gate-input" type="password" placeholder="Enter password"
+             aria-label="Password" autocomplete="current-password"/>
+      <button class="gate-btn" type="submit">Unlock</button>
+    </form>
+    <div id="gateErr" class="gate-err" role="alert"></div>
+  </div>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <div class="top">
+    <b>Pistachio Sweets</b>
+    <div class="d" id="dctl"></div>
+  </div>
+
+  <div class="pick" id="pick">
+    <div class="rowf"><label for="pf">From</label><input type="date" id="pf"></div>
+    <div class="rowf"><label for="pt">To</label><input type="date" id="pt"></div>
+    <div class="pre">
+      <button data-pre="yesterday">Yesterday</button>
+      <button data-pre="thisweek">This week</button>
+      <button data-pre="lastweek">Last week</button>
+      <button data-pre="thismonth">This month</button>
+      <button data-pre="lastmonth">Last month</button>
+      <button class="go" id="papply">Show range</button>
+    </div>
+  </div>
+
+  <div class="body" id="body"></div>
+
+  <div class="nav">
+    <button data-tab="today" class="on"><b>◉</b>Today</button>
+    <button data-tab="month"><b>▤</b>Month</button>
+    <button data-tab="money"><b>⇄</b>Money</button>
+  </div>
+</div>
+
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+/* ========================================================================
+   PISTACHIO SWEETS - MOBILE DASHBOARD v2
+   Phone-first. Three tabs (Today / Month / Money) + a custom date range.
+   Sales = POS orders + non-POS posted customer invoices net of refunds,
+   the same definition the Odoo tiles use.
+   ======================================================================== */
+const CFG = {
+  base:  'https://pistachios-swwets-pistachio-sweet.odoo.com',
+  proxy: 'https://pistachio-proxy.almarzooqh.workers.dev',
+  // Credentials are substituted by the Cloudflare Worker from its own secrets,
+  // so this file is safe to publish on GitHub Pages.
+  db:    'pistachios-swwets-pistachio-sweet-production-35058874',
+  user:  '__ODOO_USER__',
+  pass:  '__ODOO_PASS__'
+};
+const RPC_BASE = CFG.proxy.replace(/\/+$/,'') + '/xmlrpc/2/';
+const TZ = 'Asia/Bahrain';
+const TZ_OFFSET_MIN = 180;
+const CUR = 'BHD';
+const REFRESH_MS = 5 * 60 * 1000;
+const DAY = 86400000;
+// dayLabel()/monthLabel() in the shared helpers reproduce Odoo's read_group labels
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let UID = null, refreshTimer = null;
+
+/* ---------- sales definition (shared by every tab) ---------- */
+const POS_STATES = ['paid','done','invoiced'];
+const posDom = (f,t) => [['date_order','>=',odooDT(f)],['date_order','<',odooDT(t)],['state','in',POS_STATES]];
+const b2bDom = (f,t) => [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
+                         ['pos_order_ids','=',false],['invoice_date','>=',bhDateString(f)],['invoice_date','<=',bhDateString(t-DAY)]];
+const payDom = (f,t) => [['pos_order_id.state','in',POS_STATES],['payment_date','>=',odooDT(f)],['payment_date','<',odooDT(t)]];
+
+/* ---------- channels: each entity keeps its own colour everywhere ---------- */
+const CH_META = {
+  b2b: {label:'Branches & wholesale', color:'--b2b', unit:'invoices'},
+  pos: {label:'Shop walk-in',         color:'--pos', unit:'orders'},
+  tal: {label:'Talabat',              color:'--tal', unit:'orders'},
+  kee: {label:'Keeta',                color:'--kee', unit:'orders'},
+  jah: {label:'Jahez',                color:'--jah', unit:'orders'},
+  ahl: {label:'Ahlan',                color:'--ahl', unit:'orders'}
+};
+const CH_ORDER = ['pos','b2b','tal','kee','jah','ahl'];   // fixed slot order
+let PM = null;    // pos.payment.method cache -> {id:{name,group,channel}}
+
+async function loadPaymentMethods(){
+  if (PM) return PM;
+  const rows = await searchRead('pos.payment.method', [], ['name','is_cash_count'], {limit:60, context:{active_test:false}});
+  PM = {};
+  rows.forEach(r => {
+    const nm = String(r.name||''), up = nm.toUpperCase();
+    let channel = 'pos', group = 'other';
+    if (up.indexOf('TALABAT') >= 0)      { channel='tal'; group='apps'; }
+    else if (up.indexOf('KEETA') >= 0)   { channel='kee'; group='apps'; }
+    else if (up.indexOf('JAHEZ') >= 0)   { channel='jah'; group='apps'; }
+    else if (up.indexOf('AHLAN') >= 0)   { channel='ahl'; group='apps'; }
+    else if (up.indexOf('YJEEK') >= 0)   { channel='ahl'; group='apps'; }
+    else if (r.is_cash_count)            { group='cash'; }
+    else if (up.indexOf('BENEFIT') >= 0) { group='benefit'; }
+    else if (up.indexOf('CARD') >= 0)    { group='card'; }
+    else if (up.indexOf('CUSTOMER') >= 0){ group='account'; }
+    PM[r.id] = {name:nm, channel:channel, group:group};
+  });
+  return PM;
+}
+
+/* ---------- formatting ---------- */
+const f0  = v => (Math.round(Number(v)||0)).toLocaleString('en-US');
+const f3  = v => (Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
+const fK  = v => { const n = Math.abs(Number(v)||0);
+  return n >= 1000 ? (n/1000).toFixed(1).replace(/\.0$/,'') + 'k' : String(Math.round(n)); };
+const pct = (a,b) => b ? (a/b*100) : 0;
+const stripCode = s => String(s==null?'':s).replace(/^\[[^\]]*\]\s*/,'');
+const DEPOSIT = /deposit|down\s*pay/i;
+function deltaHtml(cur, prev, note){
+  cur = Number(cur)||0; prev = Number(prev)||0;
+  let cls='flat', arrow='—', txt='no change';
+  if (prev === 0 && cur === 0){ }
+  else if (prev === 0){ cls='up'; arrow='▲'; txt='new'; }
+  else { const p = (cur-prev)/Math.abs(prev)*100;
+    cls = p > 0.5 ? 'up' : (p < -0.5 ? 'dn' : 'flat');
+    arrow = p > 0.5 ? '▲' : (p < -0.5 ? '▼' : '—');
+    txt = Math.abs(p).toFixed(0) + '%'; }
+  return '<div class="delta '+cls+'">'+arrow+' '+txt+' <span>'+esc(note)+'</span></div>';
+}
+function wd(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short'}).format(new Date(ms)); }
+function dLabel(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',day:'numeric',month:'short'}).format(new Date(ms)); }
+function dShort(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,day:'numeric',month:'short'}).format(new Date(ms)); }
+function mLabel(y,m){ return new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(Date.UTC(y,m-1,1))); }
+
+/* ---------- state ---------- */
+const T = bhTodayParts();
+const STATE = {
+  tab: 'today',
+  day: bhMidnightUtcMs(T.y,T.m,T.d),
+  mon: {y:T.y, m:T.m},
+  range: null,                       // {from,to,label} when a custom range is active
+  loading: false
+};
+const todayMs = bhMidnightUtcMs(T.y,T.m,T.d);
+
+/* ======================= DATA ======================= */
+async function sales(from, to){
+  const [p,b] = await Promise.all([
+    readGroup('pos.order', posDom(from,to), ['amount_total'], []),
+    readGroup('account.move', b2bDom(from,to), ['amount_total_signed'], [])
+  ]);
+  const g = a => (a && a[0] ? a[0] : {});
+  const pos = g(p).amount_total || 0, b2b = g(b).amount_total_signed || 0;
+  return {pos:pos, b2b:b2b, total:pos+b2b, posCount:g(p).__count||0, b2bCount:g(b).__count||0};
+}
+
+async function channels(from, to){
+  await loadPaymentMethods();
+  const [pays, inv] = await Promise.all([
+    searchRead('pos.payment', payDom(from,to), ['payment_method_id','amount','pos_order_id'], {limit:40000}),
+    readGroup('account.move', b2bDom(from,to), ['amount_total_signed'], [])
+  ]);
+  const acc = {}; CH_ORDER.forEach(k => acc[k] = {amount:0, ids:{}});
+  pays.forEach(p => {
+    const m = PM[p.payment_method_id ? p.payment_method_id[0] : 0];
+    const k = m ? m.channel : 'pos';
+    acc[k].amount += p.amount || 0;
+    if (p.pos_order_id) acc[k].ids[p.pos_order_id[0]] = 1;
+  });
+  const g = inv && inv[0] ? inv[0] : {};
+  acc.b2b.amount = g.amount_total_signed || 0;
+  acc.b2b.count  = g.__count || 0;
+  CH_ORDER.forEach(k => { if (k!=='b2b') acc[k].count = Object.keys(acc[k].ids).length; });
+  return CH_ORDER.map(k => ({key:k, label:CH_META[k].label, color:CH_META[k].color,
+    unit:CH_META[k].unit, amount:+acc[k].amount.toFixed(3), count:acc[k].count}));
+}
+
+async function payments(from, to){
+  await loadPaymentMethods();
+  const rows = await readGroup('pos.payment', payDom(from,to), ['amount'], ['payment_method_id']);
+  const G = {cash:{label:'Cash', note:'in the drawer', amount:0, n:0},
+             benefit:{label:'BenefitPay', note:'', amount:0, n:0},
+             card:{label:'Card', note:'', amount:0, n:0},
+             apps:{label:'Delivery apps', note:'settled later by the apps', amount:0, n:0},
+             account:{label:'Customer account', note:'on credit', amount:0, n:0},
+             other:{label:'Other', note:'', amount:0, n:0}};
+  rows.forEach(r => {
+    const m = PM[r.payment_method_id ? r.payment_method_id[0] : 0];
+    const k = m ? m.group : 'other';
+    G[k].amount += r.amount || 0; G[k].n += r.__count || 0;
+  });
+  return Object.keys(G).map(k => ({key:k, ...G[k], amount:+G[k].amount.toFixed(3)}))
+    .filter(r => Math.abs(r.amount) > 0.0005).sort((a,b) => b.amount - a.amount);
+}
+
+async function topProducts(from, to, limit){
+  const raw = await readGroup('pos.order.line',
+    [['order_id.date_order','>=',odooDT(from)],['order_id.date_order','<',odooDT(to)],['order_id.state','in',POS_STATES]],
+    ['qty','price_subtotal_incl'], ['product_id'], {orderby:'price_subtotal_incl desc', limit:120});
+  return raw.filter(r => r.product_id && !DEPOSIT.test(String(r.product_id[1])))
+    .map(r => ({id:r.product_id[0], name:stripCode(r.product_id[1]), qty:r.qty||0, amount:r.price_subtotal_incl||0}))
+    .sort((a,b) => b.amount - a.amount).slice(0, limit||5);
+}
+
+async function topCategories(from, to, limit){
+  const raw = await readGroup('report.pos.order',
+    [['date','>=',odooDT(from)],['date','<',odooDT(to)],['state','in',POS_STATES]],
+    ['price_total'], ['product_categ_id'], {orderby:'price_total desc', limit:40});
+  return raw.filter(r => r.product_categ_id)
+    .map(r => ({id:r.product_categ_id[0], name:String(r.product_categ_id[1]).split('/').pop().trim(), amount:r.price_total||0}))
+    .slice(0, limit||5);
+}
+
+async function topCustomers(from, to, limit){
+  const rows = await searchRead('account.move', b2bDom(from,to),
+    ['partner_id','amount_total_signed','move_type'], {limit:5000});
+  const by = {};
+  rows.forEach(r => {
+    const id = r.partner_id ? r.partner_id[0] : 0, nm = r.partner_id ? r.partner_id[1] : 'No customer';
+    by[id] = by[id] || {id:id, name:nm, net:0, ret:0, n:0};
+    by[id].net += r.amount_total_signed || 0;
+    by[id].n++;
+    if (r.move_type === 'out_refund') by[id].ret += Math.abs(r.amount_total_signed || 0);
+  });
+  return Object.values(by).map(c => ({...c, gross:c.net + c.ret, retPct: c.net + c.ret ? c.ret/(c.net+c.ret)*100 : 0}))
+    .sort((a,b) => b.net - a.net).slice(0, limit||5);
+}
+
+async function stats(from, to, want){
+  const [sv, purch, refs, paid] = await Promise.all([
+    sales(from,to),
+    readGroup('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
+      ['invoice_date','>=',bhDateString(from)],['invoice_date','<=',bhDateString(to-DAY)]], ['amount_total'], []),
+    readGroup('account.move', [['move_type','=','out_refund'],['state','=','posted'],
+      ['invoice_date','>=',bhDateString(from)],['invoice_date','<=',bhDateString(to-DAY)]], ['amount_total'], []),
+    want === 'month'
+      ? readGroup('account.payment', [['partner_type','=','supplier'],['state','not in',['draft','canceled']],
+          ['date','>=',bhDateString(from)],['date','<=',bhDateString(to-DAY)]], ['amount'], [])
+      : Promise.resolve([])
+  ]);
+  const g = a => (a && a[0] ? a[0] : {});
+  return {sales:sv, purchases:g(purch).amount_total||0, returns:g(refs).amount_total||0,
+          paidSuppliers:g(paid).amount||0};
+}
+
+/* daily buckets (POS + B2B) across a window */
+async function dailySeries(from, to){
+  const [p,b] = await Promise.all([
+    readGroup('pos.order', posDom(from,to), ['amount_total'], ['date_order:day']),
+    readGroup('account.move', b2bDom(from,to), ['amount_total_signed'], ['invoice_date:day'])
+  ]);
+  // Odoo returns day labels like '01 Dec 2026', rendered in the user's timezone
+  // (uid 2 is Asia/Bahrain), so dayLabel() from the shared helpers reproduces them
+  // exactly. Indexing by the raw label avoids any Date.parse timezone guesswork.
+  const map = {};
+  const add = (lbl, v) => { const k = String(lbl||'').trim(); if (k) map[k] = (map[k]||0) + v; };
+  p.forEach(r => add(r['date_order:day'], r.amount_total||0));
+  b.forEach(r => add(r['invoice_date:day'], r.amount_total_signed||0));
+  const out = [];
+  for (let ms = from; ms < to; ms += DAY){
+    const parts = bhDateString(ms).split('-').map(Number);
+    out.push({ms:ms, label:bhDateString(ms), v:+(map[dayLabel(parts[0],parts[1],parts[2])]||0).toFixed(3)});
+  }
+  return out;
+}
+
+async function monthlySeries(endY, endM, n){
+  const months = [];
+  for (let i = n-1; i >= 0; i--){
+    let y = endY, m = endM - i;
+    while (m <= 0){ m += 12; y--; }
+    months.push({y:y, m:m});
+  }
+  const from = bhMidnightUtcMs(months[0].y, months[0].m, 1);
+  const to   = bhMidnightUtcMs(endY, endM, 1) + 32*DAY;
+  const [p,b] = await Promise.all([
+    readGroup('pos.order', posDom(from,to), ['amount_total'], ['date_order:month']),
+    readGroup('account.move', b2bDom(from,to), ['amount_total_signed'], ['invoice_date:month'])
+  ]);
+  // month labels come back as 'November 2026'; monthKey() normalises both sides
+  const acc = {};
+  const put = (lbl, v) => { const k = monthKey(lbl); if (k) acc[k] = (acc[k]||0) + v; };
+  p.forEach(r => put(String(r['date_order:month']||''), r.amount_total||0));
+  b.forEach(r => put(String(r['invoice_date:month']||''), r.amount_total_signed||0));
+  return months.map(x => ({...x, v:+(acc[monthKey(monthLabel(x.y,x.m))]||0).toFixed(3),
+    label:mLabel(x.y,x.m), short:MON[x.m-1]}));
+}
+
+/* ---------- alerts ---------- */
+async function alerts(){
+  const cats = await searchRead('product.category', [['complete_name','like','All / Expenses']], ['complete_name']);
+  const childIds = cats.filter(c => c.complete_name !== 'All / Expenses').map(c => c.id);
+  const [boms, prods, overdue] = await Promise.all([
+    childIds.length ? searchRead('mrp.bom', [], ['product_tmpl_id'], {limit:5000}) : Promise.resolve([]),
+    childIds.length ? searchRead('product.product',
+      [['is_storable','=',true],['purchase_ok','=',true],['categ_id','in',childIds],['qty_available','<=',0]],
+      ['display_name','qty_available','categ_id','product_tmpl_id'], {limit:3000}) : Promise.resolve([]),
+    searchRead('account.move',
+      [['move_type','=','out_invoice'],['state','=','posted'],['payment_state','in',['not_paid','partial']],
+       ['invoice_date_due','<',bhDateString(todayMs - 30*DAY)]],
+      ['name','partner_id','amount_residual','invoice_date_due'], {limit:500, order:'invoice_date_due'})
+  ]);
+  const hasBom = {}; boms.forEach(x => { if (x.product_tmpl_id) hasBom[x.product_tmpl_id[0]] = 1; });
+  const out = prods.filter(p => !hasBom[p.product_tmpl_id && p.product_tmpl_id[0]])
+                   .map(p => ({id:p.id, name:stripCode(p.display_name), qty:p.qty_available}));
+  return {outOfStock:out, overdue:overdue.map(r => ({id:r.id, name:r.name,
+    partner:r.partner_id?r.partner_id[1]:'—', amount:r.amount_residual, due:r.invoice_date_due}))};
+}
+
+/* ---------- money ---------- */
+async function money(){
+  const [cust, vend, pays] = await Promise.all([
+    searchRead('account.move', [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
+      ['payment_state','in',['not_paid','partial']]],
+      ['name','partner_id','amount_residual','invoice_date','invoice_date_due','move_type'], {limit:5000}),
+    searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
+      ['payment_state','in',['not_paid','partial']]],
+      ['name','partner_id','amount_residual','invoice_date','invoice_date_due'], {limit:5000}),
+    searchRead('account.payment', [['partner_type','=','supplier'],['state','not in',['draft','canceled']],
+      ['date','>=',bhDateString(todayMs - 6*DAY)]],
+      ['partner_id','amount','date','memo'], {limit:500, order:'date desc'})
+  ]);
+  const ageOf = r => Math.floor((todayMs - Date.parse(r.invoice_date_due || r.invoice_date)) / DAY);
+  const recv = {total:0, b1:0, b2:0, b3:0, byPartner:{}};
+  cust.forEach(r => {
+    const a = ageOf(r), v = r.amount_residual || 0;
+    recv.total += v;
+    if (a <= 30) recv.b1 += v; else if (a <= 60) recv.b2 += v; else recv.b3 += v;
+    const id = r.partner_id ? r.partner_id[0] : 0, nm = r.partner_id ? r.partner_id[1] : '—';
+    const p = recv.byPartner[id] = recv.byPartner[id] || {id:id, name:nm, amount:0, n:0, oldest:0};
+    p.amount += v; p.n++; if (a > p.oldest) p.oldest = a;
+  });
+  const pay = {total:0, overdue:0, week:0, later:0, byPartner:{}, count:vend.length};
+  const wkEnd = todayMs + 7*DAY;
+  vend.forEach(r => {
+    const due = Date.parse(r.invoice_date_due || r.invoice_date), v = r.amount_residual || 0;
+    pay.total += v;
+    if (due < todayMs) pay.overdue += v; else if (due <= wkEnd) pay.week += v; else pay.later += v;
+    const id = r.partner_id ? r.partner_id[0] : 0, nm = r.partner_id ? r.partner_id[1] : '—';
+    const p = pay.byPartner[id] = pay.byPartner[id] || {id:id, name:nm, amount:0, n:0};
+    p.amount += v; p.n++;
+  });
+  return {recv:recv, pay:pay, paidWeek:pays.map(p => ({partner:p.partner_id?p.partner_id[1]:'—',
+    amount:p.amount, date:p.date, memo:p.memo||''}))};
+}
+
+/* ---------- XML-RPC ENCODER ---------- */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function xmlVal(v){
+  if (v === null || v === undefined) return '<value><nil/></value>';
+  if (typeof v === 'boolean') return '<value><boolean>'+(v?1:0)+'</boolean></value>';
+  if (typeof v === 'number'){
+    return Number.isInteger(v)
+      ? '<value><int>'+v+'</int></value>'
+      : '<value><double>'+v+'</double></value>';
+  }
+  if (Array.isArray(v)) return '<value><array><data>'+v.map(xmlVal).join('')+'</data></array></value>';
+  if (typeof v === 'object'){
+    let m = '';
+    for (const k in v) m += '<member><name>'+esc(k)+'</name>'+xmlVal(v[k])+'</member>';
+    return '<value><struct>'+m+'</struct></value>';
+  }
+  return '<value><string>'+esc(v)+'</string></value>';
+}
+function buildXmlRpc(method, params){
+  const p = params.map(x => '<param>'+xmlVal(x)+'</param>').join('');
+  return '<?xml version="1.0"?><methodCall><methodName>'+method+'</methodName><params>'+p+'</params></methodCall>';
+}
+
+/* ---------- XML-RPC DECODER ---------- */
+function parseValue(node){
+  const child = Array.from(node.children).find(n => n.nodeType === 1);
+  if (!child) return node.textContent;                 // bare string
+  switch (child.tagName){
+    case 'int': case 'i4':   return parseInt(child.textContent, 10);
+    case 'double':           return parseFloat(child.textContent);
+    case 'boolean':          return child.textContent.trim() === '1';
+    case 'nil':              return null;
+    case 'string':
+    case 'dateTime.iso8601': return child.textContent;
+    case 'array':
+      return Array.from(child.querySelector('data').children)
+        .filter(n => n.tagName === 'value').map(parseValue);
+    case 'struct': {
+      const o = {};
+      Array.from(child.children).filter(n => n.tagName === 'member').forEach(mem => {
+        const name = mem.querySelector('name').textContent;
+        const ve = Array.from(mem.children).find(n => n.tagName === 'value');
+        o[name] = ve ? parseValue(ve) : null;
+      });
+      return o;
+    }
+    default: return child.textContent;
+  }
+}
+function parseXmlRpc(text){
+  const doc = new DOMParser().parseFromString(text, 'text/xml');
+  const fault = doc.querySelector('methodResponse > fault');
+  if (fault){
+    const f = parseValue(fault.querySelector('value'));
+    throw new Error('Odoo fault: ' + (f.faultString || JSON.stringify(f)));
+  }
+  const val = doc.querySelector('methodResponse > params > param > value');
+  if (!val) throw new Error('Malformed XML-RPC response');
+  return parseValue(val);
+}
+
+/* ---------- TRANSPORT (with concurrency limit + 429 retry) ----------
+   Odoo Online rate-limits bursts of concurrent requests (HTTP 429).
+   We cap simultaneous requests and retry 429/503 with backoff.        */
+const MAX_CONC = 3;
+let _active = 0;
+const _queue = [];
+function _pump(){
+  while (_active < MAX_CONC && _queue.length){
+    _active++;
+    const job = _queue.shift();
+    job().finally(() => { _active--; _pump(); });
+  }
+}
+function schedule(task){
+  return new Promise((resolve, reject) => {
+    _queue.push(() => task().then(resolve, reject));
+    _pump();
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function rawRpc(endpoint, method, params){
+  const body = buildXmlRpc(method, params);
+  for (let attempt = 0; ; attempt++){
+    let res;
+    try {
+      res = await fetch(RPC_BASE + endpoint, {
+        method: 'POST', headers: { 'Content-Type': 'text/xml' }, body
+      });
+    } catch (e){
+      const err = new Error('NETWORK'); err.cors = true; throw err;   // CORS/offline
+    }
+    if ((res.status === 429 || res.status === 503) && attempt < 6){
+      await sleep(250 * Math.pow(2, attempt) + Math.random()*150);    // backoff + jitter
+      continue;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return parseXmlRpc(await res.text());
+  }
+}
+function rpc(endpoint, method, params){
+  return schedule(() => rawRpc(endpoint, method, params));
+}
+async function authenticate(){
+  UID = await rpc('common', 'authenticate', [CFG.db, CFG.user, CFG.pass, {}]);
+  if (!UID) throw new Error('Authentication failed — check credentials');
+  return UID;
+}
+function odoo(model, method, args, kwargs){
+  return rpc('object', 'execute_kw', [CFG.db, UID, CFG.pass, model, method, args, kwargs || {}]);
+}
+// convenience wrappers
+const searchCount = (model, domain)              => odoo(model, 'search_count', [domain]);
+const searchRead  = (model, domain, fields, kw)  => odoo(model, 'search_read', [domain, fields], kw || {});
+const readGroup   = (model, domain, fields, gb, kw) => odoo(model, 'read_group', [domain, fields, gb], Object.assign({lazy:false}, kw||{}));
+
+/* ---------- DATE HELPERS (Bahrain wall-clock -> UTC for domains) ---------- */
+function bhTodayParts(){
+  const f = new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'});
+  const [y,m,d] = f.format(new Date()).split('-').map(Number);
+  return {y,m,d};
+}
+// UTC millisecond instant of Bahrain-local midnight for a given Y/M/D
+function bhMidnightUtcMs(y,m,d){ return Date.UTC(y, m-1, d) - TZ_OFFSET_MIN*60000; }
+// format a UTC instant as Odoo datetime 'YYYY-MM-DD HH:MM:SS'
+function odooDT(ms){ return new Date(ms).toISOString().slice(0,19).replace('T',' '); }
+// Bahrain-local calendar date 'YYYY-MM-DD' for a UTC instant (for date-only fields
+// like invoice_date, which store a wall-clock date, not a UTC datetime).
+function bhDateString(ms){
+  return new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(ms));
+}
+function dayLabel(y,m,d){ return String(d).padStart(2,'0')+' '+MON[m-1]+' '+y; }
+function monthLabel(y,m){ return MON[m-1]+' '+y; }
+// Odoo's date:month grouping returns full month names ("July 2026"), day grouping
+// returns abbreviated ("13 Jul 2026"). Normalize a month label to "jul2026" so our
+// lookup works regardless of full/abbreviated month naming or locale spacing.
+function monthKey(s){
+  let mon='', yr='';
+  String(s).split(/\s+/).forEach(p => {
+    if (/^\d{4}$/.test(p)) yr = p;
+    else if (/[A-Za-z]/.test(p)) mon = p.slice(0,3).toLowerCase();
+  });
+  return mon + yr;
+}
+/* ======================= DRILL-DOWN SHEET =======================
+   A stack of levels. Each level: {title, sub, total, rows:[...], money}
+   A row may carry next() returning the following level, up to 3 deep.
+   The sheet always prints its own total, computed from the rows it shows. */
+let SHEET = [];
+function sheetEls(){ return {ov:document.getElementById('ov'), sh:document.getElementById('sheet')}; }
+function closeSheet(){ const {ov,sh} = sheetEls(); sh.classList.remove('on'); ov.classList.remove('on'); SHEET = []; }
+async function pushSheet(loader){
+  const {ov,sh} = sheetEls();
+  ov.classList.add('on'); sh.classList.add('on');
+  sh.innerHTML = '<div class="grab"></div><div class="skel" style="width:60%;margin-bottom:10px"></div>'
+               + '<div class="skel" style="width:40%"></div>';
+  let lvl;
+  try { lvl = await loader(); }
+  catch(e){ console.error(e); sh.innerHTML = '<div class="grab"></div><div class="err">Could not load this. <button onclick="closeSheet()">Close</button></div>'; return; }
+  SHEET.push(lvl); drawSheet();
+}
+function popSheet(){ SHEET.pop(); if (!SHEET.length) closeSheet(); else drawSheet(); }
+function drawSheet(){
+  const {sh} = sheetEls();
+  const lvl = SHEET[SHEET.length-1];
+  const tot = lvl.total != null ? lvl.total : lvl.rows.reduce((s,r) => s + (Number(r.amount)||0), 0);
+  let h = '<div class="grab"></div>';
+  if (SHEET.length > 1) h += '<button class="sh-back" onclick="popSheet()">‹ Back</button>';
+  h += '<div class="sh-head"><div><div class="t1">'+esc(lvl.title)+'</div>'
+     + (lvl.sub ? '<div class="t2">'+esc(lvl.sub)+'</div>' : '') + '</div>'
+     + '<div class="tot">'+(lvl.count!=null && lvl.money===false ? f0(tot) : f3(tot))+'</div></div>';
+  if (!lvl.rows.length) h += '<div class="sh-empty">Nothing in here for this period.</div>';
+  lvl.rows.forEach((r,i) => {
+    h += '<div class="li"'+(r.next?' data-next="'+i+'"':'')+'>'
+      + '<div class="a">'+esc(r.label)+(r.tag?'<span class="tag '+(r.tagCls||'')+'">'+esc(r.tag)+'</span>':'')
+      + (r.sub?'<small>'+esc(r.sub)+'</small>':'')+'</div>'
+      + (r.qty!=null ? '<div class="q">'+esc(r.qty)+'</div>' : '')
+      + '<div class="b">'+(r.amountText!=null ? esc(r.amountText) : f3(r.amount))+'</div>'
+      + (r.next?'<span class="chev">›</span>':'')+'</div>';
+  });
+  sh.innerHTML = h;
+  sh.querySelectorAll('[data-next]').forEach(el => el.onclick = () => {
+    const r = lvl.rows[+el.dataset.next]; if (r && r.next) pushSheet(r.next);
+  });
+  sh.scrollTop = 0;
+}
+
+/* ---------- reusable drill levels ---------- */
+function rangeNow(){
+  if (STATE.range) return {from:STATE.range.from, to:STATE.range.to, label:STATE.range.label};
+  if (STATE.tab === 'month'){ const f = bhMidnightUtcMs(STATE.mon.y, STATE.mon.m, 1);
+    const nm = STATE.mon.m === 12 ? {y:STATE.mon.y+1,m:1} : {y:STATE.mon.y,m:STATE.mon.m+1};
+    return {from:f, to:bhMidnightUtcMs(nm.y,nm.m,1), label:mLabel(STATE.mon.y,STATE.mon.m)}; }
+  return {from:STATE.day, to:STATE.day+DAY, label:dLabel(STATE.day)};
+}
+/* level 3: the lines on one document */
+function lvlInvoiceLines(moveId, name){
+  return async () => {
+    const rows = await searchRead('account.move.line', [['move_id','=',moveId],['display_type','=','product']],
+      ['name','quantity','price_subtotal','product_id'], {limit:200});
+    return {title:name, sub:rows.length+' line'+(rows.length===1?'':'s'),
+      rows: rows.map(r => ({label:stripCode(r.product_id ? r.product_id[1] : r.name), qty:'×'+(r.quantity||0),
+        amount:r.price_subtotal||0}))};
+  };
+}
+function lvlPosLines(orderId, name){
+  return async () => {
+    const rows = await searchRead('pos.order.line', [['order_id','=',orderId]],
+      ['full_product_name','qty','price_subtotal_incl','product_id'], {limit:200});
+    return {title:name, sub:rows.length+' line'+(rows.length===1?'':'s'),
+      rows: rows.map(r => ({label:stripCode(r.full_product_name || (r.product_id?r.product_id[1]:'—')),
+        qty:'×'+(r.qty||0), amount:r.price_subtotal_incl||0}))};
+  };
+}
+/* level 2: the documents behind a channel / customer */
+function lvlPosOrders(title, extraDom, sub){
+  return async () => {
+    const r = rangeNow();
+    const rows = await searchRead('pos.order', posDom(r.from,r.to).concat(extraDom||[]),
+      ['name','amount_total','date_order','partner_id'], {limit:400, order:'amount_total desc'});
+    return {title:title, sub:sub || (r.label+' · '+rows.length+' orders'),
+      rows: rows.map(o => ({label:o.name, sub:fmtClock(o.date_order)+(o.partner_id?' · '+o.partner_id[1]:''),
+        amount:o.amount_total||0, next:lvlPosLines(o.id, o.name)}))};
+  };
+}
+function lvlInvoices(title, extraDom, sub){
+  return async () => {
+    const r = rangeNow();
+    const rows = await searchRead('account.move', b2bDom(r.from,r.to).concat(extraDom||[]),
+      ['name','amount_total_signed','invoice_date','partner_id','move_type','payment_state'], {limit:400, order:'amount_total_signed desc'});
+    return {title:title, sub:sub || (r.label+' · '+rows.length+' documents'),
+      rows: rows.map(m => ({label:m.name || '(draft)',
+        sub:(m.partner_id?m.partner_id[1]:'—')+' · '+valueState(m.payment_state),
+        tag:m.move_type==='out_refund'?'return':null,
+        amount:m.amount_total_signed||0, next:lvlInvoiceLines(m.id, m.name||'Document')}))};
+  };
+}
+function valueState(s){ return ({not_paid:'Not paid', partial:'Partly paid', paid:'Paid',
+  in_payment:'In payment', reversed:'Reversed'})[s] || (s||'—'); }
+function fmtClock(s){ const d = s ? new Date(String(s).replace(' ','T')+'Z') : null;
+  return d ? new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(d) : '—'; }
+
+/* ======================= RENDER: TODAY ======================= */
+async function renderToday(){
+  const body = document.getElementById('body');
+  const r = {from:STATE.day, to:STATE.day+DAY};
+  const prev = {from:STATE.day - 7*DAY, to:STATE.day - 6*DAY};
+  const [sv, pv, ch, pm, tp, st, days, al] = await Promise.all([
+    sales(r.from,r.to), sales(prev.from,prev.to), channels(r.from,r.to), payments(r.from,r.to),
+    topProducts(r.from,r.to,5), stats(r.from,r.to,'day'), dailySeries(STATE.day - 6*DAY, STATE.day + DAY), alerts()
+  ]);
+  const max = Math.max.apply(null, days.map(d => d.v).concat([1]));
+  let h = '';
+
+  h += '<div class="card tap" id="k-sales"><div class="lab">Sales '+(STATE.day===todayMs?'today':'on '+dShort(STATE.day))+'</div>'
+     + '<div class="big">'+f0(sv.total)+'<small>'+CUR+'</small></div>'
+     + '<div class="sub">Shop &amp; apps <b>'+f0(sv.pos)+'</b> · Branches &amp; wholesale <b>'+f0(sv.b2b)+'</b></div>'
+     + deltaHtml(sv.total, pv.total, 'vs same weekday last week')
+     + '<div class="bars">'+days.map((d,i) => '<i data-day="'+i+'" class="'+(d.ms===STATE.day?'on':'')+'" style="height:'
+       + Math.max(3, Math.round(d.v/max*100)) + '%"><em>'+fK(d.v)+'</em></i>').join('')+'</div>'
+     + '<div class="bl">'+days.map(d => '<span>'+(d.ms===todayMs?'Today':wd(d.ms))+'</span>').join('')+'</div></div>';
+
+  h += '<div class="st">'
+     + '<div class="card tap" id="k-orders"><div class="lab">Orders</div><div class="mid">'+f0(sv.posCount)+'</div></div>'
+     + '<div class="card"><div class="lab">Avg order</div><div class="mid">'+(sv.posCount?(sv.pos/sv.posCount).toFixed(1):'0')+'</div></div>'
+     + '<div class="card tap" id="k-purch"><div class="lab">Purchases</div><div class="mid">'+f0(st.purchases)+'</div></div></div>';
+
+  const chTot = ch.reduce((s,c) => s + c.amount, 0);
+  const chMax = Math.max.apply(null, ch.map(c => Math.abs(c.amount)).concat([1]));
+  const shown = ch.slice().sort((a,b) => b.amount - a.amount);
+  h += '<div class="h"><span>Sales by channel</span><a>tap a row for its orders</a></div><div class="card">'
+     + shown.map(c => '<div class="ch'+(Math.abs(c.amount)<0.0005?' z':'')+'" data-ch="'+c.key+'">'
+       + '<i class="dot" style="background:var('+c.color+')"></i>'
+       + '<span class="n">'+esc(c.label)+'<small>'+f0(c.count)+' '+c.unit+'</small></span>'
+       + '<span class="t"><b style="width:'+Math.round(Math.abs(c.amount)/chMax*100)+'%;background:var('+c.color+')"></b></span>'
+       + '<span class="v">'+f0(c.amount)+'</span><span class="chev">›</span></div>').join('')
+     + '</div>';
+
+  h += '<div class="h"><span>How customers paid (shop &amp; apps)</span><a>'+f0(sv.pos)+' '+CUR+'</a></div><div class="card">'
+     + (pm.length ? pm.map(p => '<div class="li" data-pm="'+p.key+'"><div class="a">'+esc(p.label)
+       + (p.note?'<small>'+esc(p.note)+'</small>':'')+'</div><div class="q">'+f0(p.n)+'</div>'
+       + '<div class="b">'+f3(p.amount)+'</div></div>').join('') : '<div class="sh-empty">No payments yet.</div>')
+     + '</div>';
+
+  h += '<div class="h"><span>Top products '+(STATE.day===todayMs?'today':'')+'</span><a>revenue</a></div><div class="card">'
+     + (tp.length ? tp.map(p => '<div class="li" data-prod="'+p.id+'"><div class="a">'+esc(p.name)+'</div>'
+       + '<div class="q">×'+f0(p.qty)+'</div><div class="b">'+f3(p.amount)+'</div></div>').join('')
+       : '<div class="sh-empty">No sales yet.</div>')
+     + '</div>';
+
+  const nAl = (al.outOfStock.length?1:0) + (al.overdue.length?1:0);
+  if (nAl){
+    h += '<div class="h"><span>Needs your attention</span><a>'+nAl+'</a></div><div class="card">';
+    if (al.outOfStock.length)
+      h += '<div class="al" id="a-stock"><i class="ic r">!</i><div class="tx">'+al.outOfStock.length
+         + ' raw materials are out<small>'+esc(al.outOfStock.slice(0,3).map(p => p.name).join(' · '))+'</small></div><span class="chev">›</span></div>';
+    if (al.overdue.length)
+      h += '<div class="al" id="a-due"><i class="ic">!</i><div class="tx">'+al.overdue.length
+         + ' invoice'+(al.overdue.length===1?'':'s')+' more than 30 days overdue<small>'
+         + esc(al.overdue[0].partner + ' — ' + f0(al.overdue[0].amount) + ' ' + CUR)
+         + (al.overdue.length>1?' and '+(al.overdue.length-1)+' more':'')+'</small></div><span class="chev">›</span></div>';
+    h += '</div>';
+  }
+  h += '<div class="upd">Updated '+fmtClock(new Date().toISOString().slice(0,19).replace('T',' '))+' · data refreshes every 5 minutes</div>';
+  body.innerHTML = h;
+
+  /* ---- drill wiring ---- */
+  document.getElementById('k-sales').onclick = () => pushSheet(async () => ({
+    title:'Sales '+dLabel(STATE.day), sub:'What makes up this number', total:sv.total,
+    rows:[
+      {label:'Shop & apps', sub:sv.posCount+' POS orders', amount:sv.pos, next:lvlPosOrders('Shop & apps', [])},
+      {label:'Branches & wholesale', sub:sv.b2bCount+' invoices and credit notes', amount:sv.b2b, next:lvlInvoices('Branches & wholesale', [])}
+    ]}));
+  document.getElementById('k-orders').onclick = () => pushSheet(lvlPosOrders('POS orders', []));
+  const kp = document.getElementById('k-purch');
+  if (kp) kp.onclick = () => pushSheet(async () => {
+    const rr = rangeNow();
+    const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
+      ['invoice_date','>=',bhDateString(rr.from)],['invoice_date','<=',bhDateString(rr.to-DAY)]],
+      ['name','partner_id','amount_total','invoice_date'], {limit:400, order:'amount_total desc'});
+    return {title:'Purchases', sub:rr.label+' · '+rows.length+' bills',
+      rows:rows.map(b => ({label:b.partner_id?b.partner_id[1]:'—', sub:b.name, amount:b.amount_total||0,
+        next:lvlInvoiceLines(b.id, b.name)}))};
+  });
+  body.querySelectorAll('[data-ch]').forEach(el => el.onclick = () => {
+    const k = el.dataset.ch, c = ch.find(x => x.key === k);
+    if (k === 'b2b') return pushSheet(async () => {
+      const lvl = await lvlInvoices('Branches & wholesale', [])();
+      const byP = {};
+      lvl.rows.forEach(r => { const nm = String(r.sub).split(' · ')[0];
+        byP[nm] = byP[nm] || {label:nm, amount:0, n:0}; byP[nm].amount += r.amount; byP[nm].n++; });
+      return {title:'Branches & wholesale', sub:rangeNow().label+' · '+c.count+' invoices', total:c.amount,
+        rows:Object.values(byP).sort((a,b) => b.amount - a.amount).map(p => ({label:p.label,
+          sub:p.n+' document'+(p.n===1?'':'s'), amount:p.amount,
+          next:lvlInvoices(p.label, [['partner_id.name','=',p.label]])}))};
+    });
+    const ids = Object.keys(PM).filter(id => PM[id].channel === k).map(Number);
+    pushSheet(lvlPosOrders(c.label, [['payment_ids.payment_method_id','in',ids]],
+      rangeNow().label+' · '+c.count+' orders · '+f3(c.amount)+' '+CUR));
+  });
+  body.querySelectorAll('[data-pm]').forEach(el => el.onclick = () => {
+    const k = el.dataset.pm, p = pm.find(x => x.key === k);
+    const ids = Object.keys(PM).filter(id => PM[id].group === k).map(Number);
+    pushSheet(lvlPosOrders(p.label, [['payment_ids.payment_method_id','in',ids]],
+      rangeNow().label+' · paid by '+p.label));
+  });
+  body.querySelectorAll('[data-prod]').forEach(el => el.onclick = () => {
+    const id = +el.dataset.prod, p = tp.find(x => x.id === id);
+    pushSheet(lvlPosOrders(p.name, [['lines.product_id','=',id]], rangeNow().label+' · orders containing this product'));
+  });
+  body.querySelectorAll('[data-day]').forEach(el => el.onclick = () => {
+    const d = days[+el.dataset.day]; STATE.day = d.ms; STATE.range = null; STATE.tab = 'today'; paint();
+  });
+  const as = document.getElementById('a-stock');
+  if (as) as.onclick = () => pushSheet(async () => ({title:'Raw materials out of stock',
+    sub:'Purchased items at zero or below', total:0, money:false, count:al.outOfStock.length,
+    rows:al.outOfStock.map(p => ({label:p.name, amountText:String(p.qty), amount:0}))}));
+  const ad = document.getElementById('a-due');
+  if (ad) ad.onclick = () => pushSheet(async () => ({title:'More than 30 days overdue',
+    sub:al.overdue.length+' customer invoices',
+    rows:al.overdue.map(o => ({label:o.partner, sub:o.name+' · due '+o.due, amount:o.amount,
+      next:lvlInvoiceLines(o.id, o.name)}))}));
+}
+
+/* ======================= RENDER: MONTH / RANGE ======================= */
+async function renderMonth(){
+  const body = document.getElementById('body');
+  const r = rangeNow();
+  const span = Math.round((r.to - r.from)/DAY);
+  const prev = {from:r.from - span*DAY, to:r.from};
+  const isCurrent = (r.from <= todayMs && todayMs < r.to);
+  // month-to-date compares with the same number of days of the previous period
+  const cmpTo = isCurrent ? todayMs + DAY : r.to;
+  const cmpSpan = Math.round((cmpTo - r.from)/DAY);
+  const prevCmp = {from:prev.from, to:prev.from + cmpSpan*DAY};
+
+  const [sv, pv, ch, chPrev, st, tp, tc, cust] = await Promise.all([
+    sales(r.from, cmpTo), sales(prevCmp.from, prevCmp.to), channels(r.from, cmpTo), channels(prevCmp.from, prevCmp.to),
+    stats(r.from, cmpTo, 'month'), topProducts(r.from, cmpTo, 5), topCategories(r.from, cmpTo, 5), topCustomers(r.from, cmpTo, 5)
+  ]);
+  const bars = STATE.range
+    ? (span <= 31 ? await dailySeries(r.from, cmpTo) : await weeklySeries(r.from, cmpTo))
+    : await monthlySeries(STATE.mon.y, STATE.mon.m, 6);
+  const days = await dailySeries(r.from, cmpTo);
+  const best = days.slice().sort((a,b) => b.v - a.v)[0] || {v:0, ms:r.from};
+  const max = Math.max.apply(null, bars.map(b => b.v).concat([1]));
+  let h = '';
+
+  h += '<div class="card tap" id="k-sales"><div class="lab">Sales in '+esc(r.label)+(isCurrent?' so far':'')+'</div>'
+     + '<div class="big">'+f0(sv.total)+'<small>'+CUR+'</small></div>'
+     + '<div class="sub">Shop &amp; apps <b>'+f0(sv.pos)+'</b> · Branches &amp; wholesale <b>'+f0(sv.b2b)+'</b></div>'
+     + deltaHtml(sv.total, pv.total, isCurrent ? 'vs first '+cmpSpan+' days of the previous period' : 'vs previous period')
+     + '<div class="bars">'+bars.map((b,i) => { const cur = STATE.range
+         ? (i === bars.length-1) : (b.y === STATE.mon.y && b.m === STATE.mon.m);
+       const part = cur && isCurrent;
+       return '<i data-bar="'+i+'" class="'+(part?'part':(cur?'on':''))+'" style="height:'
+         + Math.max(3, Math.round(b.v/max*100))+'%"><em>'+fK(b.v)+'</em></i>'; }).join('')+'</div>'
+     + '<div class="bl">'+bars.map(b => '<span>'+esc(b.short || (b.label ? String(b.label).slice(0,3) : ''))+'</span>').join('')+'</div>'
+     + (isCurrent ? '<div class="sub" style="margin-top:7px"><span class="hatchkey"></span>partial period</div>' : '')
+     + '</div>';
+
+  h += '<div class="st">'
+     + '<div class="card tap" id="k-orders"><div class="lab">Orders</div><div class="mid">'+f0(sv.posCount)+'</div></div>'
+     + '<div class="card"><div class="lab">Avg order</div><div class="mid">'+(sv.posCount?(sv.pos/sv.posCount).toFixed(2):'0')+'</div></div>'
+     + '<div class="card tap" id="k-best"><div class="lab">Best day</div><div class="mid">'+f0(best.v)
+     + '<small>'+esc(dShort(best.ms))+'</small></div></div></div>';
+  h += '<div class="st">'
+     + '<div class="card tap" id="k-purch"><div class="lab">Purchases</div><div class="mid">'+f0(st.purchases)+'</div></div>'
+     + '<div class="card tap" id="k-ret"><div class="lab">Returns</div><div class="mid">'+f0(st.returns)
+     + '<small>'+pct(st.returns, sv.total).toFixed(1)+'%</small></div></div>'
+     + '<div class="card tap" id="k-paid"><div class="lab">Paid suppliers</div><div class="mid">'+f0(st.paidSuppliers)+'</div></div></div>';
+
+  const chMax = Math.max.apply(null, ch.map(c => Math.abs(c.amount)).concat([1]));
+  const prevOf = k => { const x = chPrev.find(c => c.key === k); return x ? x.amount : 0; };
+  h += '<div class="h"><span>Sales by channel</span><a>amount · change</a></div><div class="card">'
+     + ch.slice().sort((a,b) => b.amount - a.amount).map(c => {
+        const p = prevOf(c.key); const d = p ? (c.amount-p)/Math.abs(p)*100 : (c.amount?100:0);
+        const cls = d > 0.5 ? 'u' : (d < -0.5 ? 'd' : '');
+        const ar = d > 0.5 ? '▲' : (d < -0.5 ? '▼' : '—');
+        return '<div class="ch'+(Math.abs(c.amount)<0.0005?' z':'')+'" data-ch="'+c.key+'">'
+         + '<i class="dot" style="background:var('+c.color+')"></i>'
+         + '<span class="n">'+esc(c.label)+'<small>'+f0(c.count)+' '+c.unit+'</small></span>'
+         + '<span class="t"><b style="width:'+Math.round(Math.abs(c.amount)/chMax*100)+'%;background:var('+c.color+')"></b></span>'
+         + '<span class="v">'+f0(c.amount)+'</span>'
+         + '<span class="pc '+cls+'">'+ar+Math.abs(d).toFixed(0)+'%</span></div>'; }).join('')
+     + '</div>';
+
+  h += '<div class="h"><span>Top customers</span><a>net sales · returns</a></div><div class="card">'
+     + (cust.length ? cust.map(c => '<div class="li" data-cust="'+c.id+'"><div class="a">'+esc(c.name)
+       + (c.retPct > 10 ? '<span class="tag r">returns '+c.retPct.toFixed(0)+'%</span>' : '')
+       + '<small>'+c.n+' document'+(c.n===1?'':'s')+'</small></div>'
+       + '<div class="q">'+(c.ret ? c.retPct.toFixed(0)+'%' : '0%')+'</div>'
+       + '<div class="b">'+f0(c.net)+'</div></div>').join('') : '<div class="sh-empty">No invoices in this period.</div>')
+     + '</div>';
+
+  h += '<div class="h"><span>Top categories</span><a>shop &amp; apps</a></div><div class="card">'
+     + (tc.length ? tc.map(c => '<div class="li" data-cat="'+c.id+'"><div class="a">'+esc(c.name)+'</div>'
+       + '<div class="q">'+pct(c.amount, sv.pos).toFixed(0)+'%</div><div class="b">'+f0(c.amount)+'</div></div>').join('')
+       : '<div class="sh-empty">No sales.</div>')
+     + '</div>';
+  h += '<div class="h"><span>Top products</span><a>revenue</a></div><div class="card">'
+     + (tp.length ? tp.map(p => '<div class="li" data-prod="'+p.id+'"><div class="a">'+esc(p.name)+'</div>'
+       + '<div class="q">×'+f0(p.qty)+'</div><div class="b">'+f0(p.amount)+'</div></div>').join('')
+       : '<div class="sh-empty">No sales.</div>')
+     + '</div>';
+  h += '<div class="upd">Updated '+fmtClock(new Date().toISOString().slice(0,19).replace('T',' '))+'</div>';
+  body.innerHTML = h;
+
+  document.getElementById('k-sales').onclick = () => pushSheet(async () => ({
+    title:'Sales · '+r.label, sub:'What makes up this number', total:sv.total,
+    rows:[{label:'Shop & apps', sub:sv.posCount+' POS orders', amount:sv.pos, next:lvlPosOrders('Shop & apps', [])},
+          {label:'Branches & wholesale', sub:sv.b2bCount+' invoices and credit notes', amount:sv.b2b, next:lvlInvoices('Branches & wholesale', [])}]}));
+  document.getElementById('k-orders').onclick = () => pushSheet(lvlPosOrders('POS orders', []));
+  document.getElementById('k-best').onclick = () => { STATE.day = best.ms; STATE.range = null; STATE.tab = 'today'; paint(); };
+  document.getElementById('k-purch').onclick = () => pushSheet(async () => {
+    const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
+      ['invoice_date','>=',bhDateString(r.from)],['invoice_date','<=',bhDateString(cmpTo-DAY)]],
+      ['name','partner_id','amount_total'], {limit:600, order:'amount_total desc'});
+    const by = {}; rows.forEach(b => { const nm = b.partner_id?b.partner_id[1]:'—';
+      by[nm] = by[nm] || {label:nm, amount:0, n:0}; by[nm].amount += b.amount_total||0; by[nm].n++; });
+    return {title:'Purchases · '+r.label, sub:rows.length+' bills',
+      rows:Object.values(by).sort((a,b)=>b.amount-a.amount).map(v => ({label:v.label, sub:v.n+' bills', amount:v.amount}))};
+  });
+  document.getElementById('k-ret').onclick = () => pushSheet(lvlInvoices('Returns · '+r.label, [['move_type','=','out_refund']]));
+  document.getElementById('k-paid').onclick = () => pushSheet(async () => {
+    const rows = await searchRead('account.payment', [['partner_type','=','supplier'],['state','not in',['draft','canceled']],
+      ['date','>=',bhDateString(r.from)],['date','<=',bhDateString(cmpTo-DAY)]],
+      ['partner_id','amount','date'], {limit:600, order:'amount desc'});
+    return {title:'Paid to suppliers · '+r.label, sub:rows.length+' payments',
+      rows:rows.map(p => ({label:p.partner_id?p.partner_id[1]:'—', sub:p.date, amount:p.amount||0}))};
+  });
+  body.querySelectorAll('[data-ch]').forEach(el => el.onclick = () => {
+    const k = el.dataset.ch, c = ch.find(x => x.key === k);
+    if (k === 'b2b') return pushSheet(lvlInvoices('Branches & wholesale', []));
+    const ids = Object.keys(PM).filter(id => PM[id].channel === k).map(Number);
+    pushSheet(lvlPosOrders(c.label, [['payment_ids.payment_method_id','in',ids]], r.label+' · '+f3(c.amount)+' '+CUR));
+  });
+  body.querySelectorAll('[data-cust]').forEach(el => el.onclick = () => {
+    const id = +el.dataset.cust, c = cust.find(x => x.id === id);
+    pushSheet(lvlInvoices(c.name, [['partner_id','=',id]], r.label+' · net '+f3(c.net)+' '+CUR));
+  });
+  body.querySelectorAll('[data-prod]').forEach(el => el.onclick = () => {
+    const id = +el.dataset.prod, p = tp.find(x => x.id === id);
+    pushSheet(lvlPosOrders(p.name, [['lines.product_id','=',id]], r.label+' · orders with this product'));
+  });
+  body.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => {
+    const id = +el.dataset.cat, c = tc.find(x => x.id === id);
+    pushSheet(lvlPosOrders(c.name, [['lines.product_id.categ_id','child_of',id]], r.label+' · orders in this category'));
+  });
+  body.querySelectorAll('[data-bar]').forEach(el => el.onclick = () => {
+    const b = bars[+el.dataset.bar];
+    if (b.y && b.m){ STATE.mon = {y:b.y, m:b.m}; STATE.range = null; paint(); }
+    else if (b.ms){ STATE.day = b.ms; STATE.range = null; STATE.tab = 'today'; paint(); }
+  });
+}
+async function weeklySeries(from, to){
+  const d = await dailySeries(from, to);
+  const out = [];
+  for (let i = 0; i < d.length; i += 7){
+    const chunk = d.slice(i, i+7);
+    out.push({ms:chunk[0].ms, v:+chunk.reduce((s,x) => s + x.v, 0).toFixed(3), short:dShort(chunk[0].ms)});
+  }
+  return out;
+}
+
+/* ======================= RENDER: MONEY ======================= */
+async function renderMoney(){
+  const body = document.getElementById('body');
+  const m = await money();
+  const rc = m.recv, pa = m.pay;
+  const rTot = Math.max(rc.total, 0.001), pTot = Math.max(pa.total, 0.001);
+  let h = '';
+
+  h += '<div class="card tap" id="m-recv"><div class="lab">Customers owe you</div>'
+     + '<div class="big">'+f0(rc.total)+'<small>'+CUR+'</small></div>'
+     + '<div class="age">'
+     + '<i style="width:'+(rc.b1/rTot*100)+'%;background:#9DB89F"></i>'
+     + '<i style="width:'+(rc.b2/rTot*100)+'%;background:#D9B25A"></i>'
+     + '<i style="width:'+(rc.b3/rTot*100)+'%;background:#C4564C"></i></div>'
+     + '<div class="agl"><span data-ag="b1">0–30 days <b>'+f0(rc.b1)+'</b></span>'
+     + '<span data-ag="b2">31–60 <b>'+f0(rc.b2)+'</b></span>'
+     + '<span data-ag="b3">Over 60 <b>'+f0(rc.b3)+'</b></span></div></div>';
+
+  const who = Object.values(rc.byPartner).sort((a,b) => b.amount - a.amount);
+  h += '<div class="h"><span>Who owes you</span><a>'+who.length+' customers</a></div><div class="card">'
+     + (who.length ? who.slice(0,8).map(p => '<div class="li" data-who="'+p.id+'"><div class="a">'+esc(p.name)
+       + (p.oldest > 30 ? '<span class="tag r">overdue</span>' : '')
+       + '<small>'+p.n+' invoice'+(p.n===1?'':'s')+' · oldest '+p.oldest+' days</small></div>'
+       + '<div class="b">'+f0(p.amount)+'</div><span class="chev">›</span></div>').join('')
+       : '<div class="sh-empty">Nothing outstanding.</div>')
+     + '</div>';
+
+  h += '<div class="card tap" id="m-pay"><div class="lab">You owe suppliers</div>'
+     + '<div class="big">'+f0(pa.total)+'<small>'+CUR+'</small></div>'
+     + '<div class="sub"><b>'+pa.count+'</b> open bills · remaining amounts</div>'
+     + '<div class="age">'
+     + '<i style="width:'+(pa.overdue/pTot*100)+'%;background:#C4564C"></i>'
+     + '<i style="width:'+(pa.week/pTot*100)+'%;background:#D9B25A"></i>'
+     + '<i style="width:'+(pa.later/pTot*100)+'%;background:#CDBE9F"></i></div>'
+     + '<div class="agl"><span data-pg="overdue">Overdue <b>'+f0(pa.overdue)+'</b></span>'
+     + '<span data-pg="week">Due this week <b>'+f0(pa.week)+'</b></span>'
+     + '<span data-pg="later">Later <b>'+f0(pa.later)+'</b></span></div></div>';
+
+  const big = Object.values(pa.byPartner).sort((a,b) => b.amount - a.amount);
+  h += '<div class="h"><span>Biggest balances</span><a>'+big.length+' suppliers</a></div><div class="card">'
+     + (big.length ? big.slice(0,8).map(p => '<div class="li" data-vend="'+p.id+'"><div class="a">'+esc(p.name)
+       + '<small>'+p.n+' bill'+(p.n===1?'':'s')+'</small></div>'
+       + '<div class="b">'+f0(p.amount)+'</div><span class="chev">›</span></div>').join('')
+       : '<div class="sh-empty">Nothing outstanding.</div>')
+     + '</div>';
+
+  const pwTot = m.paidWeek.reduce((s,p) => s + p.amount, 0);
+  h += '<div class="h"><span>Paid to suppliers this week</span><a>'+f0(pwTot)+' '+CUR+'</a></div><div class="card">'
+     + (m.paidWeek.length ? m.paidWeek.slice(0,10).map(p => '<div class="li"><div class="a">'+esc(p.partner)
+       + '<small>'+esc(dShort(Date.parse(p.date)))+(p.memo?' · '+esc(String(p.memo).slice(0,28)):'')+'</small></div>'
+       + '<div class="b">'+f3(p.amount)+'</div></div>').join('') : '<div class="sh-empty">No supplier payments this week.</div>')
+     + '</div>';
+  h += '<div class="upd">As of today · remaining amounts exactly as the bills show them</div>';
+  body.innerHTML = h;
+
+  const custDocs = (dom, title, sub) => async () => {
+    const rows = await searchRead('account.move', [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
+      ['payment_state','in',['not_paid','partial']]].concat(dom),
+      ['name','partner_id','amount_residual','invoice_date_due','payment_state'], {limit:600, order:'amount_residual desc'});
+    return {title:title, sub:sub || rows.length+' documents',
+      rows:rows.map(r => ({label:r.partner_id?r.partner_id[1]:'—',
+        sub:r.name+' · due '+(r.invoice_date_due||'—'), amount:r.amount_residual||0,
+        next:lvlInvoiceLines(r.id, r.name)}))};
+  };
+  document.getElementById('m-recv').onclick = () => pushSheet(async () => ({
+    title:'Customers owe you', sub:'By age of the invoice', total:rc.total,
+    rows:[{label:'0–30 days', amount:rc.b1, next:custDocs([], '0–30 days')},
+          {label:'31–60 days', amount:rc.b2, next:custDocs([], '31–60 days')},
+          {label:'Over 60 days', amount:rc.b3, next:custDocs([], 'Over 60 days')}]}));
+  body.querySelectorAll('[data-ag]').forEach(el => el.onclick = () => {
+    const k = el.dataset.ag, lbl = {b1:'0–30 days', b2:'31–60 days', b3:'Over 60 days'}[k];
+    pushSheet(custDocs([], 'Customers owe you · '+lbl, lbl));
+  });
+  body.querySelectorAll('[data-who]').forEach(el => el.onclick = () => {
+    const id = +el.dataset.who, p = rc.byPartner[id];
+    pushSheet(custDocs([['partner_id','=',id]], p.name, p.n+' open documents'));
+  });
+  const vendDocs = (dom, title, sub) => async () => {
+    const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
+      ['payment_state','in',['not_paid','partial']]].concat(dom),
+      ['name','partner_id','amount_residual','amount_total','invoice_date_due','payment_state'], {limit:800, order:'amount_residual desc'});
+    return {title:title, sub:sub || rows.length+' bills',
+      rows:rows.map(r => ({label:r.partner_id?r.partner_id[1]:'—',
+        sub:r.name+' · due '+(r.invoice_date_due||'—')+' · '+valueState(r.payment_state),
+        amount:r.amount_residual||0, next:lvlInvoiceLines(r.id, r.name)}))};
+  };
+  document.getElementById('m-pay').onclick = () => pushSheet(async () => ({
+    title:'You owe suppliers', sub:'Remaining amounts on open bills', total:pa.total,
+    rows:[{label:'Overdue', amount:pa.overdue, next:vendDocs([['invoice_date_due','<',bhDateString(todayMs)]], 'Overdue bills')},
+          {label:'Due this week', amount:pa.week, next:vendDocs([['invoice_date_due','>=',bhDateString(todayMs)],
+            ['invoice_date_due','<=',bhDateString(todayMs+7*DAY)]], 'Due this week')},
+          {label:'Later', amount:pa.later, next:vendDocs([['invoice_date_due','>',bhDateString(todayMs+7*DAY)]], 'Due later')}]}));
+  body.querySelectorAll('[data-pg]').forEach(el => el.onclick = () => {
+    const k = el.dataset.pg;
+    const dom = k === 'overdue' ? [['invoice_date_due','<',bhDateString(todayMs)]]
+      : k === 'week' ? [['invoice_date_due','>=',bhDateString(todayMs)],['invoice_date_due','<=',bhDateString(todayMs+7*DAY)]]
+      : [['invoice_date_due','>',bhDateString(todayMs+7*DAY)]];
+    pushSheet(vendDocs(dom, 'You owe suppliers · '+({overdue:'Overdue',week:'Due this week',later:'Later'})[k]));
+  });
+  body.querySelectorAll('[data-vend]').forEach(el => el.onclick = () => {
+    const id = +el.dataset.vend, p = pa.byPartner[id];
+    pushSheet(vendDocs([['partner_id','=',id]], p.name, p.n+' open bills'));
+  });
+}
+
+/* ======================= HEADER / NAV / PAINT ======================= */
+function paintHeader(){
+  const d = document.getElementById('dctl');
+  if (STATE.range){
+    d.innerHTML = '<button class="ar" id="pv">‹</button><span class="lbl">'+esc(STATE.range.label)+'</span>'
+                + '<button class="ar" id="nx">›</button><button class="cust on" id="cu">Custom</button>';
+  } else if (STATE.tab === 'month'){
+    d.innerHTML = '<button class="ar" id="pv">‹</button><span class="lbl">'+esc(mLabel(STATE.mon.y,STATE.mon.m))+'</span>'
+                + '<button class="ar" id="nx">›</button><button class="cust" id="cu">Custom</button>';
+  } else if (STATE.tab === 'today'){
+    d.innerHTML = '<button class="ar" id="pv">‹</button><span class="lbl">'+esc(STATE.day===todayMs?'Today':dLabel(STATE.day))+'</span>'
+                + '<button class="ar" id="nx">›</button><button class="cust" id="cu">Custom</button>';
+  } else {
+    d.innerHTML = '<span class="lbl">As of today</span>';
+  }
+  const pv = document.getElementById('pv'), nx = document.getElementById('nx'), cu = document.getElementById('cu');
+  if (pv) pv.onclick = () => step(-1);
+  if (nx) nx.onclick = () => step(1);
+  if (cu) cu.onclick = () => togglePicker();
+  document.querySelectorAll('.nav button').forEach(b =>
+    b.classList.toggle('on', b.dataset.tab === STATE.tab));
+}
+function step(dir){
+  if (STATE.range){
+    const span = STATE.range.to - STATE.range.from;
+    STATE.range = {from:STATE.range.from + dir*span, to:STATE.range.to + dir*span, label:'custom range'};
+    STATE.range.label = dShort(STATE.range.from)+' – '+dShort(STATE.range.to-DAY);
+  } else if (STATE.tab === 'month'){
+    let y = STATE.mon.y, m = STATE.mon.m + dir;
+    if (m > 12){ m = 1; y++; } if (m < 1){ m = 12; y--; }
+    STATE.mon = {y:y, m:m};
+  } else {
+    STATE.day += dir*DAY;
+    if (STATE.day > todayMs) STATE.day = todayMs;
+  }
+  paint();
+}
+function togglePicker(){
+  const p = document.getElementById('pick');
+  p.classList.toggle('on');
+  if (p.classList.contains('on')){
+    const f = document.getElementById('pf'), t = document.getElementById('pt');
+    const r = rangeNow();
+    f.value = bhDateString(r.from); t.value = bhDateString(r.to - DAY);
+  }
+}
+function applyRange(fromStr, toStr, label){
+  const f = Date.parse(fromStr + 'T00:00:00Z') - TZ_OFFSET_MIN*60000;
+  const t = Date.parse(toStr   + 'T00:00:00Z') - TZ_OFFSET_MIN*60000 + DAY;
+  if (isNaN(f) || isNaN(t) || t <= f) return;
+  STATE.range = {from:f, to:t, label:label || (dShort(f)+' – '+dShort(t-DAY))};
+  STATE.tab = 'month';
+  document.getElementById('pick').classList.remove('on');
+  paint();
+}
+function preset(k){
+  const t = bhTodayParts(), tm = bhMidnightUtcMs(t.y,t.m,t.d);
+  const dow = new Date(tm).getUTCDay();                 // 0=Sun
+  if (k === 'yesterday') return applyRange(bhDateString(tm-DAY), bhDateString(tm-DAY), 'Yesterday');
+  if (k === 'thisweek'){ const s = tm - dow*DAY; return applyRange(bhDateString(s), bhDateString(tm), 'This week'); }
+  if (k === 'lastweek'){ const s = tm - (dow+7)*DAY; return applyRange(bhDateString(s), bhDateString(s+6*DAY), 'Last week'); }
+  if (k === 'thismonth'){ STATE.range = null; STATE.mon = {y:t.y,m:t.m}; STATE.tab = 'month';
+    document.getElementById('pick').classList.remove('on'); return paint(); }
+  if (k === 'lastmonth'){ let y=t.y,m=t.m-1; if(m<1){m=12;y--;} STATE.range=null; STATE.mon={y:y,m:m}; STATE.tab='month';
+    document.getElementById('pick').classList.remove('on'); return paint(); }
+}
+async function paint(){
+  if (STATE.loading) return;
+  STATE.loading = true;
+  paintHeader();
+  const body = document.getElementById('body');
+  body.innerHTML = '<div class="card"><div class="skel" style="width:45%;margin-bottom:12px"></div>'
+                 + '<div class="skel" style="width:70%;height:34px;margin-bottom:10px"></div>'
+                 + '<div class="skel" style="width:55%"></div></div>'
+                 + '<div class="card"><div class="skel" style="width:60%"></div></div>';
+  try{
+    if (!UID) await authenticate();
+    if (STATE.tab === 'money') await renderMoney();
+    else if (STATE.tab === 'month' || STATE.range) await renderMonth();
+    else await renderToday();
+  }catch(e){
+    console.error('paint error', e);
+    body.innerHTML = '<div class="card"><div class="err">Could not load the data.<br>'
+      + esc(String(e && e.message || e).slice(0,140))+'<br><button onclick="paint()">Try again</button></div></div>';
+  }finally{ STATE.loading = false; }
+}
+function go(tab){
+  STATE.tab = tab;
+  if (tab !== 'month') STATE.range = null;
+  const p = document.getElementById('pick'); if (p) p.classList.remove('on');
+  closeSheet(); paint();
+}
+function boot(){
+  document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
+  document.getElementById('ov').onclick = closeSheet;
+  document.getElementById('papply').onclick = () =>
+    applyRange(document.getElementById('pf').value, document.getElementById('pt').value);
+  document.querySelectorAll('.pre button[data-pre]').forEach(b => b.onclick = () => preset(b.dataset.pre));
+  paint();
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => { if (!SHEET.length) paint(); }, REFRESH_MS);
+}
+
+
+/* ---------- bridge for the password gate (reused verbatim from v1) ----------
+   v1 had a light/dark toggle and an init(); v2 is a single beige theme, so
+   applyTheme is a no-op and init() reveals the app and starts it. */
+function applyTheme(){ /* v2 ships one theme */ }
+function init(){
+  const a = document.getElementById('app');
+  if (a) a.style.display = '';
+  boot();
+}
+
+/* ---------- PASSWORD GATE ----------
+   Client-side gate: keeps casual visitors out of the dashboard UI. The stored
+   value is the SHA-256 of the password, never the password itself. Unlock is
+   remembered in sessionStorage, so it survives a refresh but clears when the
+   browser closes. NOTE: this gates the UI only — it is not a server-side
+   access control (see the deploy notes). */
+const GATE_HASH = '5ca902a4ac8334775a77b1cd5b1726d92b7c9854b9c1e28e0e4682f945861f9e';
+const GATE_KEY  = 'pista_dash_auth';
+
+async function sha256Hex(str){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+function gateUnlocked(){
+  try { return sessionStorage.getItem(GATE_KEY) === GATE_HASH; } catch(e){ return false; }
+}
+function unlockDashboard(){
+  const g = document.getElementById('gate');
+  if (g) g.remove();
+  init();
+}
+async function submitGate(ev){
+  if (ev) ev.preventDefault();
+  const inp = document.getElementById('gatePass');
+  const err = document.getElementById('gateErr');
+  const card = document.getElementById('gateCard');
+  const val = inp.value || '';
+  if (!val) return;
+  let hash = '';
+  try { hash = await sha256Hex(val); }
+  catch(e){ err.textContent = 'Secure hashing is unavailable in this browser.'; err.classList.add('show'); return; }
+  if (hash === GATE_HASH){
+    try { sessionStorage.setItem(GATE_KEY, GATE_HASH); } catch(e){}
+    unlockDashboard();
+  } else {
+    err.textContent = 'Incorrect password. Please try again.';
+    err.classList.add('show');
+    inp.value = ''; inp.focus();
+    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  }
+}
+function bootGate(){
+  // Apply the saved theme first so the page behind the gate is already themed.
+  let saved = 'light';
+  try { saved = localStorage.getItem('pista_theme') || 'light'; } catch(e){}
+  applyTheme(saved);
+  if (gateUnlocked()){ unlockDashboard(); return; }   // already unlocked this session
+  document.getElementById('gateForm').addEventListener('submit', submitGate);
+  document.getElementById('gatePass').focus();
+}
+document.addEventListener('DOMContentLoaded', bootGate);
+</script>
+</body></html>
