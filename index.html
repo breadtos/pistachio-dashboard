@@ -10,16 +10,28 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{
-  --primary:#1B4332; --accent:#40916C; --light:#D8F3DC;
-  --warning:#F4A261; --danger:#E63946; --ok:#2A9D8F;
-  --bg:#F8F9FA; --card:#FFFFFF; --text:#1d2b26; --muted:#6b7c76;
-  --border:#e3e8e5; --shadow:0 2px 10px rgba(27,67,50,.08);
+  --primary:#1B4332; --accent:#2E7D4F; --light:#D8F3DC;
+  --bg:#F6F7F5; --card:#FFFFFF; --text:#1A1F1B; --muted:#5F6B63;
+  --border:#E3E7E2; --shadow:0 2px 10px rgba(27,67,50,.08);
   --navbar:#1B4332; --navtext:#F8F9FA; --sidebar:#ffffff;
+  /* Channel colours: bound to the entity, never reassigned.
+     Legend / stack slot order: POS, B2B, Talabat, Website, Keeta, Jahez. */
+  --ch-pos:#2E7D4F; --ch-b2b:#2F6FB3; --ch-talabat:#F26A1B;
+  --ch-website:#7A5BC7; --ch-keeta:#E5A800; --ch-jahez:#D8232A;
+  --on-keeta:#1A1F1B;          /* Keeta yellow is <3:1 on white -> dark text only */
+  /* Status: deltas and alerts only, always paired with an icon + text label */
+  --ok:#1A7F37; --warning:#B7791F; --danger:#C62828; --neutral:#475569;
 }
 html[data-theme="dark"]{
-  --bg:#1A1A2E; --card:#232342; --text:#e8ecf1; --muted:#9aa4b8;
-  --border:#33334f; --shadow:0 2px 14px rgba(0,0,0,.35);
-  --navbar:#12122a; --navtext:#e8ecf1; --sidebar:#1f1f3a; --light:#22432f;
+  --bg:#121714; --card:#1B211D; --text:#E7ECE8; --muted:#9AA8A0;
+  --border:#2B332E; --shadow:0 2px 14px rgba(0,0,0,.45);
+  --navbar:#12281E; --navtext:#E7ECE8; --sidebar:#161C19; --light:#22432f;
+  --accent:#4FA873;
+  /* same hues, stepped for a dark surface */
+  --ch-pos:#4FA873; --ch-b2b:#5B93D6; --ch-talabat:#FF8A42;
+  --ch-website:#A08AE0; --ch-keeta:#F0BE2E; --ch-jahez:#F0565D;
+  --on-keeta:#121714;
+  --ok:#3FB95C; --warning:#D9A13B; --danger:#F0565D; --neutral:#8193A3;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{
@@ -73,13 +85,16 @@ html[data-theme="dark"] .section-title{color:var(--accent)}
 
 /* ===== CARDS ===== */
 .card{background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); padding:16px}
-.kpi-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:14px}
+.kpi-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px}
 .kpi{
   background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow);
   padding:15px; position:relative; overflow:hidden; min-height:120px;
 }
-.kpi::before{content:""; position:absolute; inset:0 auto 0 0; width:5px; background:var(--accent)}
+.kpi::before{content:""; position:absolute; inset:0 auto 0 0; width:3px; background:var(--kpi-accent,var(--ch-pos))}
 .kpi.good::before{background:var(--ok)} .kpi.warn::before{background:var(--warning)} .kpi.bad::before{background:var(--danger)}
+.kpi .sub{font-size:.72rem; color:var(--muted); font-weight:600; margin-top:4px}
+.kpi .cmp{font-size:.68rem; color:var(--muted); font-weight:600}
+.kpi .alert-badge{display:inline-flex; align-items:center; gap:4px; font-size:.7rem; font-weight:800}
 .kpi .icon{font-size:1.4rem}
 .kpi .val{font-size:1.6rem; font-weight:800; margin:6px 0 2px; letter-spacing:-.5px}
 .kpi .lbl{font-size:.8rem; font-weight:700; color:var(--text)}
@@ -88,11 +103,14 @@ html[data-theme="dark"] .section-title{color:var(--accent)}
 .trend.up{color:var(--ok)} .trend.down{color:var(--danger)} .trend.flat{color:var(--muted)}
 
 /* ===== AGGREGATORS ===== */
-.agg-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+.agg-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px}
 .agg{border-radius:16px; padding:16px; color:#fff; position:relative; box-shadow:var(--shadow)}
-.agg.talabat{background:linear-gradient(135deg,#F4A261,#E76F00)}
-.agg.jahez{background:linear-gradient(135deg,#EF476F,#c81d4e)}
-.agg.keeta{background:linear-gradient(135deg,#40916C,#1B4332)}
+.agg.talabat{background:var(--ch-talabat)}
+.agg.jahez{background:var(--ch-jahez)}
+.agg.keeta{background:var(--ch-keeta); color:var(--on-keeta)}
+.agg.keeta .zoom-hint{color:var(--on-keeta)}
+.agg.keeta .mini{background:rgba(0,0,0,.10)}
+.agg.ahlan{background:var(--neutral)}
 .agg h3{font-size:1.05rem; display:flex; align-items:center; gap:8px; margin-bottom:10px}
 .agg .row{display:flex; justify-content:space-between; font-size:.85rem; padding:3px 0; opacity:.95}
 .agg .row b{font-weight:800}
@@ -113,12 +131,12 @@ html[data-theme="dark"] tbody tr:hover{background:rgba(64,145,108,.12)}
 .badge.dark{background:#5a0d16; color:#ffd7db}
 .rank{font-weight:800; color:var(--accent)}
 
-/* ===== PAYMENTS SECTION (dark red theme) ===== */
+/* ===== PAYMENTS SECTION (neutral slate: red is reserved for problems) ===== */
 .kpi-grid.four{grid-template-columns:repeat(4,1fr)}
 @media(max-width:900px){ .kpi-grid.four{grid-template-columns:repeat(2,1fr)} }
-.kpi.pay::before{background:#8B1A1A}
-.pay-table thead th{background:#8B1A1A; color:#fff}
-tr.vend-hi td{color:#a01621; font-weight:700}
+.kpi.pay::before{background:var(--neutral)}
+.pay-table thead th{background:var(--neutral); color:#fff}
+tr.vend-hi td{color:var(--text); font-weight:800}
 html[data-theme="dark"] tr.vend-hi td{color:#ff8f98}
 
 /* ===== CHART BOXES ===== */
@@ -751,6 +769,54 @@ function trendHtml(cur, prev){
   return '<span class="trend '+cls+'">'+arr+' '+Math.abs(pct).toFixed(1)+'%</span>';
 }
 
+/* ---------- SALES DEFINITION (POS + non-POS posted customer invoices, net of refunds) ----------
+   Same definition as the Odoo tiles: pos.order + account.move with pos_order_ids = False
+   measured on amount_total_signed so credit notes subtract. */
+const POS_STATES = ['paid','done','invoiced'];
+function posDomMs(fromMs, toMs){
+  return [['date_order','>=',odooDT(fromMs)],['date_order','<',odooDT(toMs)],['state','in',POS_STATES]];
+}
+function b2bDomMs(fromMs, toMs){
+  return [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],['pos_order_ids','=',false],
+          ['invoice_date','>=',bhDateString(fromMs)],['invoice_date','<=',bhDateString(toMs-1)]];
+}
+function fmtCur0(v){ return (Number(v)||0).toLocaleString('en-US',{maximumFractionDigits:0}) + ' ' + CUR; }
+
+/* ---------- FRIENDLY LABELS (never show raw technical names) ---------- */
+const FIELD_LABEL = {
+  partner_id:'customer', product_id:'product', product_categ_id:'category', categ_id:'category',
+  payment_method_id:'payment method', date_order:'date', invoice_date:'date', date:'date',
+  user_id:'user', session_id:'session', config_id:'register', state:'status'
+};
+const COLUMN_LABEL = {
+  partner_id:'Customer', product_id:'Product', product_categ_id:'Category', categ_id:'Category',
+  price_total:'Amount', price_subtotal:'Amount', price_subtotal_incl:'Amount',
+  amount_total:'Amount', amount_total_signed:'Amount', amount_residual:'Outstanding',
+  amount:'Amount', qty:'Qty', quantity:'Qty', qty_available:'Qty', price_unit:'Unit price',
+  invoice_date:'Date', date_order:'Date', date:'Date', name:'Reference', payment_state:'Status', state:'Status'
+};
+const VALUE_LABEL = {
+  not_paid:'Not paid', partial:'Partly paid', in_payment:'In payment', paid:'Paid',
+  reversed:'Reversed', invoicing_legacy:'—', draft:'Draft', posted:'Posted', cancel:'Cancelled',
+  done:'Done', invoiced:'Invoiced'
+};
+function fieldLabel(f){
+  if (!f) return '';
+  const base = String(f).split(':')[0];
+  return FIELD_LABEL[base] || base.replace(/_id$/,'').replace(/_/g,' ');
+}
+function columnLabel(c){
+  const base = String(c).split(':')[0];
+  return COLUMN_LABEL[base] || base.replace(/_id$/,'').replace(/_/g,' ').replace(/\b\w/g, m=>m.toUpperCase());
+}
+function valueLabel(v){
+  if (v == null || v === '') return '—';
+  const k = String(v);
+  if (VALUE_LABEL[k]) return VALUE_LABEL[k];
+  return k.replace(/\s00:00:00$/,'')            // drop midnight timestamps
+          .replace(/^\[[^\]]*\]\s*/,'');        // drop [internal code] prefixes
+}
+
 /* ---------- UI HELPERS ---------- */
 function setStatus(state){ // 'live' | 'err' | ''
   const dot = document.getElementById('statusDot');
@@ -766,11 +832,20 @@ const emptyMsg = '<div class="empty arabic">لا توجد بيانات<br><span 
 /* ---------- CHART THEME ---------- */
 function chartColors(){
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const v = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return {
     grid: dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.06)',
-    tick: dark ? '#9aa4b8' : '#6b7c76',
-    primary:'#1B4332', accent:'#40916C', light:'#95D5B2',
-    talabat:'#E76F00', jahez:'#EF476F', keeta:'#40916C'
+    tick: dark ? '#9AA8A0' : '#5F6B63',
+    primary: v('--primary') || '#1B4332',
+    accent:  v('--ch-pos')  || '#2E7D4F',
+    light:'#95D5B2',
+    pos:     v('--ch-pos')     || '#2E7D4F',
+    b2b:     v('--ch-b2b')     || '#2F6FB3',
+    talabat: v('--ch-talabat') || '#F26A1B',
+    website: v('--ch-website') || '#7A5BC7',
+    keeta:   v('--ch-keeta')   || '#E5A800',
+    jahez:   v('--ch-jahez')   || '#D8232A',
+    neutral: v('--neutral')    || '#475569'
   };
 }
 function destroyChart(k){ if (charts[k]){ charts[k].destroy(); delete charts[k]; } }
@@ -785,48 +860,71 @@ async function loadKPIs(){
   box.innerHTML = '<div class="loader" style="grid-column:1/-1"><div class="ring"></div>Loading KPIs…</div>';
   try{
     const t = bhTodayParts();
-    const monthMs = bhMidnightUtcMs(t.y, t.m, 1);
-    const lmY=t.m===1?t.y-1:t.y, lmM=t.m===1?12:t.m-1;
-    const lastMonthMs = bhMidnightUtcMs(lmY, lmM, 1);
-    const prev = periodPrev(PERIOD);
-    const paidStates = ['paid','done'];
-    const [salesP, prevP, monthRev, lastMonthRev, activeProd, vendorDraft, purchP, invData] =
+    const monthMs  = bhMidnightUtcMs(t.y, t.m, 1);
+    const todayMs  = bhMidnightUtcMs(t.y, t.m, t.d);
+    const elapsed  = t.d;                                   // days of this month so far, incl. today
+    const lmY = t.m===1?t.y-1:t.y, lmM = t.m===1?12:t.m-1;
+    const lmMs = bhMidnightUtcMs(lmY, lmM, 1);
+    const lmSameMs = lmMs + elapsed*86400000;               // SAME number of days last month
+
+    // Like-for-like comparison: today -> same weekday last week; anything else -> previous equal period.
+    const isToday = PERIOD.key === 'today';
+    const prev = isToday ? {from: PERIOD.from - 7*86400000, to: PERIOD.to - 7*86400000} : periodPrev(PERIOD);
+    const cmpPeriod = isToday ? 'vs same weekday last week' : 'vs previous ' + String(PERIOD.label||'period').toLowerCase();
+    const cmpMonth  = 'vs first ' + elapsed + (elapsed===1?' day':' days') + ' of last month';
+
+    const [posP, b2bP, posPv, b2bPv, posM, b2bM, posLM, b2bLM, openBills, purchP, invData] =
     await Promise.all([
-      readGroup('pos.order', [['date_order','>=',odooDT(PERIOD.from)],['date_order','<',odooDT(PERIOD.to)],['state','in',paidStates]], ['amount_total'], []),
-      readGroup('pos.order', [['date_order','>=',odooDT(prev.from)],['date_order','<',odooDT(prev.to)],['state','in',paidStates]], ['amount_total'], []),
-      readGroup('pos.order', [['date_order','>=',odooDT(monthMs)],['state','in',paidStates]], ['amount_total'], []),
-      readGroup('pos.order', [['date_order','>=',odooDT(lastMonthMs)],['date_order','<',odooDT(monthMs)],['state','in',paidStates]], ['amount_total'], []),
-      searchCount('product.template', [['active','=',true]]),
-      searchCount('account.move', [['move_type','=','in_invoice'],['state','=','draft']]),
+      readGroup('pos.order',    posDomMs(PERIOD.from, PERIOD.to),   ['amount_total'], []),
+      readGroup('account.move', b2bDomMs(PERIOD.from, PERIOD.to),   ['amount_total_signed'], []),
+      readGroup('pos.order',    posDomMs(prev.from, prev.to),       ['amount_total'], []),
+      readGroup('account.move', b2bDomMs(prev.from, prev.to),       ['amount_total_signed'], []),
+      readGroup('pos.order',    posDomMs(monthMs, todayMs+86400000),['amount_total'], []),
+      readGroup('account.move', b2bDomMs(monthMs, todayMs+86400000),['amount_total_signed'], []),
+      readGroup('pos.order',    posDomMs(lmMs, lmSameMs),           ['amount_total'], []),
+      readGroup('account.move', b2bDomMs(lmMs, lmSameMs),           ['amount_total_signed'], []),
+      // Open vendor bills: ALL posted unpaid / partly paid bills, ignoring the period picker.
+      readGroup('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
+                                 ['payment_state','in',['not_paid','partial']]], ['amount_residual'], []),
       readGroup('account.move', [['move_type','=','in_invoice'],['state','=','posted']].concat(periodDateDomain('invoice_date')), ['amount_total'], []),
-      loadInventoryData()   // reused for low-stock KPI + inventory section
+      loadInventoryData()
     ]);
 
     const g = a => (a && a[0] ? a[0] : {});
-    const sRev = g(salesP).amount_total || 0;
-    const pvRev = g(prevP).amount_total || 0;
-    const mRev = g(monthRev).amount_total || 0;
-    const lmRev = g(lastMonthRev).amount_total || 0;
+    const pos  = g(posP).amount_total || 0,  b2b  = g(b2bP).amount_total_signed || 0;
+    const posV = g(posPv).amount_total || 0, b2bV = g(b2bPv).amount_total_signed || 0;
+    const posMo= g(posM).amount_total || 0,  b2bMo= g(b2bM).amount_total_signed || 0;
+    const posL = g(posLM).amount_total || 0, b2bL = g(b2bLM).amount_total_signed || 0;
+    const sales = pos + b2b,     salesPrev = posV + b2bV;
+    const mSales = posMo + b2bMo, lmSales  = posL + b2bL;
+    const billCount = g(openBills).__count || 0, billOpen = g(openBills).amount_residual || 0;
     const pRev = g(purchP).amount_total || 0;
     window.__inv = invData;      // cache for inventory section + low-stock drill
-    const lowCount = invData.filter(p => p.qty < 5).length;
+    const lowCount = invData.filter(p => p.qty <= 5).length;
 
+    const split = (a,b) => 'POS ' + fmtCur0(a) + ' · B2B ' + fmtCur0(b);
     const cards = [
-      {icon:'💰', val:fmtCur(sRev), lbl:PERIOD.label+' Sales', ar:'مبيعات '+PERIOD.labelAr, cls:'good', trend:trendHtml(sRev,pvRev), sub:'vs prev.', kpi:'sales'},
-      {icon:'📅', val:fmtCur(mRev), lbl:"This Month Sales", ar:'مبيعات الشهر', cls:'good', trend:trendHtml(mRev,lmRev), sub:'vs last month', kpi:'month'},
-      {icon:'🏷️', val:fmtNum(activeProd), lbl:'Active Products', ar:'المنتجات النشطة', cls:'', trend:'', sub:'', kpi:'active'},
-      {icon:'⚠️', val:fmtNum(lowCount), lbl:'Low Stock (<5)', ar:'مخزون منخفض', cls:lowCount>0?'warn':'good', trend:'', sub:'', kpi:'low'},
-      {icon:'🧾', val:fmtNum(vendorDraft), lbl:'Open Vendor Bills', ar:'فواتير موردين مفتوحة', cls:vendorDraft>0?'warn':'good', trend:'', sub:'', kpi:'vendor'},
-      {icon:'🛒', val:fmtCur(pRev), lbl:PERIOD.label+' Purchases', ar:'مشتريات '+PERIOD.labelAr, cls:'', trend:'', sub:'', kpi:'purchases'}
+      {icon:'💰', accent:'--ch-pos', val:fmtCur0(sales), lbl:PERIOD.label+' Sales', ar:'مبيعات '+PERIOD.labelAr,
+       sub:split(pos,b2b), trend:trendHtml(sales,salesPrev), cmp:cmpPeriod, kpi:'sales'},
+      {icon:'📅', accent:'--ch-pos', val:fmtCur0(mSales), lbl:'This Month Sales', ar:'مبيعات الشهر',
+       sub:split(posMo,b2bMo), trend:trendHtml(mSales,lmSales), cmp:cmpMonth, kpi:'month'},
+      {icon:'🛒', accent:'--ch-b2b', val:fmtCur0(pRev), lbl:PERIOD.label+' Purchases', ar:'مشتريات '+PERIOD.labelAr,
+       sub:'', trend:'', cmp:'', kpi:'purchases'},
+      {icon:'🧾', accent:'--neutral', val:fmtCur0(billOpen), lbl:'Open Vendor Bills', ar:'فواتير موردين مفتوحة',
+       sub:fmtNum(billCount)+' bills · all dates', trend:'', cmp:'', kpi:'vendor'},
+      {icon:'⚠️', accent:'--warning', val:fmtNum(lowCount), lbl:'Low Stock (purchased items)', ar:'مخزون منخفض',
+       sub:'5 or fewer on hand', badge:lowCount>0?'<span class="alert-badge" style="color:var(--warning)">⚠ Needs ordering</span>':'', trend:'', cmp:'', kpi:'low'}
     ];
     box.innerHTML = cards.map(c =>
-      '<div class="kpi clickable '+c.cls+'" data-kpi="'+c.kpi+'" title="Click for details / اضغط للتفاصيل">'
+      '<div class="kpi clickable" style="--kpi-accent:var('+c.accent+')" data-kpi="'+c.kpi+'" title="Click for details / اضغط للتفاصيل">'
       + '<span class="zoom-hint">🔍</span>'
       + '<div class="icon">'+c.icon+'</div>'
       + '<div class="val">'+c.val+'</div>'
       + '<div class="lbl">'+c.lbl+'</div>'
       + '<div class="lbl-ar arabic">'+c.ar+'</div>'
-      + (c.trend ? '<div>'+c.trend+' <span style="color:var(--muted);font-size:.7rem">'+c.sub+'</span></div>' : '')
+      + (c.sub   ? '<div class="sub">'+esc(c.sub)+'</div>' : '')
+      + (c.badge ? '<div>'+c.badge+'</div>' : '')
+      + (c.trend ? '<div>'+c.trend+' <span class="cmp">'+esc(c.cmp)+'</span></div>' : '')
       + '</div>'
     ).join('');
   }catch(e){
@@ -856,8 +954,21 @@ async function loadOdooBoards(){
     cfg.forEach(i => { plain[i.id] = (i.aggregation === 'count') || !i.measure_field_id; });
     const fmtVal = (id, v) => plain[id] ? fmtNum(Math.round(Number(v)||0)) : fmtCur(v);
 
+    // Each entity keeps its colour wherever it appears.
+    const accentVar = name => {
+      const t = String(name||'').toLowerCase();
+      if (t.indexOf('talabat') >= 0) return '--ch-talabat';
+      if (t.indexOf('keeta')   >= 0) return '--ch-keeta';
+      if (t.indexOf('jahez')   >= 0) return '--ch-jahez';
+      if (t.indexOf('website') >= 0 || t.indexOf('online') >= 0) return '--ch-website';
+      if (t.indexOf('b2b') >= 0 || t.indexOf('invoice') >= 0 || t.indexOf('customer') >= 0 || t.indexOf('credit') >= 0) return '--ch-b2b';
+      if (t.indexOf('purchase') >= 0 || t.indexOf('vendor') >= 0 || t.indexOf('payment') >= 0) return '--neutral';
+      if (t.indexOf('stock') >= 0 || t.indexOf('low') >= 0) return '--warning';
+      return '--ch-pos';
+    };
     let html = '';
     for (const b of boards){
+      const hideZeros = /my dashboard|credit sales/i.test(String(b.name||''));
       const data = await odoo('ps.dashboard.board', 'get_board_data', [[b.id]],
         {date_filter_type:'custom', date_from:from, date_to:to});
       const items = (data.items || []).slice()
@@ -866,15 +977,19 @@ async function loadOdooBoards(){
       html += '<div class="card" style="margin-bottom:14px">';
       html += '<div class="section-title" style="margin:0 0 10px">' + esc(b.name) + '</div>';
 
-      const vals = items.filter(i => !(i.group_data && i.group_data.length) && !(i.list_data && i.list_data.rows));
+      // Tiles are white cards with dark text and a channel-coloured accent bar. The
+      // background_color / font_color stored on the Odoo item are deliberately ignored:
+      // they were dark-on-dark and unreadable.
+      let vals = items.filter(i => !(i.group_data && i.group_data.length) && !(i.list_data && i.list_data.rows));
+      // On the two secondary boards an all-zero tile is just noise for the period.
+      if (hideZeros) vals = vals.filter(i => Math.abs(Number(i.value)||0) > 0.0005);
       if (vals.length){
         html += '<div class="kpi-grid">';
         vals.forEach(i => {
-          html += '<div class="kpi" style="background:' + esc(i.background_color || '#1f2937')
-            + ';color:' + esc(i.font_color || '#ffffff') + '">'
+          html += '<div class="kpi" style="--kpi-accent:var(' + accentVar(i.name) + ')">'
             + '<div class="val">' + fmtVal(i.id, i.value) + '</div>'
             + '<div class="lbl">' + esc(i.name) + '</div>'
-            + (i.section ? '<div style="opacity:.55;font-size:.68rem">' + esc(i.section) + '</div>' : '')
+            + (i.section ? '<div class="sub">' + esc(i.section) + '</div>' : '')
             + '</div>';
         });
         html += '</div>';
@@ -882,12 +997,13 @@ async function loadOdooBoards(){
 
       items.filter(i => i.group_data && i.group_data.length).forEach(i => {
         const tot = i.group_data.reduce((s,r) => s + (Number(r.value)||0), 0);
+        const by = fieldLabel(i.group_by_field);
         html += '<div class="table-wrap" style="margin-top:12px"><table><thead>'
-          + '<tr><th colspan="2">' + esc(i.name)
-          + ' <span style="opacity:.55;font-weight:400">by ' + esc(i.group_by_field || '') + '</span></th></tr>'
+          + '<tr><th>' + esc(i.name) + (by ? ' <span style="opacity:.55;font-weight:400">by ' + esc(by) + '</span>' : '') + '</th>'
+          + '<th style="text-align:right">Amount</th></tr>'
           + '</thead><tbody>';
         i.group_data.slice(0,20).forEach(r => {
-          html += '<tr><td>' + esc(r.label) + '</td><td style="text-align:right">' + fmtVal(i.id, r.value) + '</td></tr>';
+          html += '<tr><td>' + esc(valueLabel(r.label)) + '</td><td style="text-align:right">' + fmtVal(i.id, r.value) + '</td></tr>';
         });
         if (i.group_data.length > 20){
           html += '<tr><td colspan="2" style="opacity:.55">… +' + (i.group_data.length - 20) + ' more groups</td></tr>';
@@ -900,7 +1016,7 @@ async function loadOdooBoards(){
         const cols = i.list_data.columns || [];
         html += '<div class="table-wrap" style="margin-top:12px"><table><thead>'
           + '<tr><th colspan="' + cols.length + '">' + esc(i.name) + '</th></tr><tr>';
-        cols.forEach(c => { html += '<th>' + esc(c) + '</th>'; });
+        cols.forEach(c => { html += '<th>' + esc(columnLabel(c)) + '</th>'; });
         html += '</tr></thead><tbody>';
         i.list_data.rows.slice(0,10).forEach(r => {
           html += '<tr>';
@@ -908,7 +1024,7 @@ async function loadOdooBoards(){
             const v = r[c];
             html += (typeof v === 'number')
               ? '<td style="text-align:right">' + fmtCur(v) + '</td>'
-              : '<td>' + esc(v == null ? '—' : v) + '</td>';
+              : '<td>' + esc(valueLabel(v)) + '</td>';
           });
           html += '</tr>';
         });
@@ -933,25 +1049,38 @@ async function loadSales(){
     const days = salesChartDays();
     _salesDays = days;
     const chartFrom = days[0].ms, chartTo = days[days.length-1].ms + 86400000;
-    const rows = await readGroup('pos.order',
-      [['date_order','>=',odooDT(chartFrom)],['date_order','<',odooDT(chartTo)],['state','in',['paid','done']]],
-      ['amount_total'], ['date_order:day'], {orderby:'date_order:day'});
+    const [rows, b2bRows] = await Promise.all([
+      readGroup('pos.order', posDomMs(chartFrom, chartTo), ['amount_total'], ['date_order:day'], {orderby:'date_order:day'}),
+      readGroup('account.move', b2bDomMs(chartFrom, chartTo), ['amount_total_signed'], ['invoice_date:day'])
+    ]);
     const map = {};
     rows.forEach(r => { map[r['date_order:day']] = {rev:r.amount_total||0, cnt:r.__count||0}; });
+    const b2bMap = {};
+    b2bRows.forEach(r => { b2bMap[r['invoice_date:day']] = r.amount_total_signed||0; });
     const revData = days.map(d => (map[d.label] ? +map[d.label].rev.toFixed(3) : 0));
+    const b2bData = days.map(d => +(b2bMap[d.label] || 0).toFixed(3));
     const cntData = days.map(d => (map[d.label] ? map[d.label].cnt : 0));
 
     box.innerHTML = '<canvas id="salesChart"></canvas>';
     const c = chartColors();
     destroyChart('sales');
-    const opts = baseChartOpts(c, true);
+    const opts = baseChartOpts(c, false);          // single y-scale: BHD only
+    opts.scales.x.stacked = true; opts.scales.y.stacked = true;
+    // orders no longer need a second axis - they ride along in the tooltip
+    opts.plugins.tooltip.callbacks.footer = items => {
+      const i = items && items.length ? items[0].dataIndex : -1;
+      if (i < 0) return '';
+      const d = days[i], tot = (revData[i]||0) + (b2bData[i]||0);
+      return 'Orders: ' + fmtNum(map[d.label] ? map[d.label].cnt : 0) + '   Total: ' + fmtCur(tot);
+    };
     opts.onClick = (evt, els) => { if(els.length){ const d=_salesDays[els[0].index]; if(d) drillDay(d); } };
     charts.sales = new Chart(document.getElementById('salesChart'), {
+      type:'bar',
       data:{
         labels: days.map(d=>d.short),
         datasets:[
-          {type:'bar', label:'Revenue ('+CUR+')', data:revData, backgroundColor:c.accent, borderRadius:6, yAxisID:'y', order:2},
-          {type:'line', label:'Orders', data:cntData, borderColor:c.talabat, backgroundColor:c.talabat, tension:.35, borderWidth:3, pointRadius:4, yAxisID:'y1', order:1}
+          {label:'POS', data:revData, backgroundColor:c.pos, borderRadius:6, stack:'s'},
+          {label:'B2B invoices', data:b2bData, backgroundColor:c.b2b, borderRadius:6, stack:'s'}
         ]
       },
       options:opts
@@ -964,10 +1093,13 @@ async function loadSales(){
 }
 
 /* --- SECTION 3: AGGREGATORS --- */
+/* Slot order is fixed (Talabat, Keeta, Jahez, Ahlan) and each entity keeps its own
+   brand colour everywhere it appears - cards, charts and legends. */
 const AGGS = [
-  {key:'talabat', id:8,  name:'Talabat', ar:'طلبات', icon:'🟠', cls:'talabat'},
-  {key:'jahez',   id:9,  name:'Jahez',   ar:'جاهز',  icon:'🔵', cls:'jahez'},
-  {key:'keeta',   id:18, name:'Keeta',   ar:'كيتا',  icon:'🟢', cls:'keeta'}
+  {key:'talabat', id:8,  name:'Talabat', ar:'طلبات', icon:'🛵', cls:'talabat', colorVar:'talabat'},
+  {key:'keeta',   id:18, name:'Keeta',   ar:'كيتا',  icon:'🛵', cls:'keeta',   colorVar:'keeta'},
+  {key:'jahez',   id:9,  name:'Jahez',   ar:'جاهز',  icon:'🛵', cls:'jahez',   colorVar:'jahez'},
+  {key:'ahlan',   id:17, name:'Ahlan',   ar:'أهلاً', icon:'🛵', cls:'ahlan',   colorVar:'neutral'}
 ];
 async function loadAggregators(){
   const box = document.getElementById('aggGrid');
@@ -1030,14 +1162,20 @@ async function loadTopProducts(){
   const box = document.getElementById('topBox');
   box.innerHTML = loader();
   try{
-    const rows = await readGroup('pos.order.line',
-      [['order_id.date_order','>=',odooDT(PERIOD.from)],['order_id.date_order','<',odooDT(PERIOD.to)],['order_id.state','in',['paid','done']]],
-      ['qty','price_subtotal_incl'], ['product_id'], {orderby:'qty desc', limit:10});
+    const raw = await readGroup('pos.order.line',
+      [['order_id.date_order','>=',odooDT(PERIOD.from)],['order_id.date_order','<',odooDT(PERIOD.to)],['order_id.state','in',POS_STATES]],
+      ['qty','price_subtotal_incl'], ['product_id'], {orderby:'price_subtotal_incl desc', limit:60});
+    // Deposits/down-payments are cash movements, not products sold - never rank them.
+    const DEPOSIT = /deposit|down\s*pay/i;
+    const rows = raw
+      .filter(r => r.product_id && !DEPOSIT.test(String(r.product_id[1])))
+      .sort((a,b) => (b.price_subtotal_incl||0) - (a.price_subtotal_incl||0))
+      .slice(0,10);
     if (!rows.length){ box.innerHTML = emptyMsg; return; }
-    _topRows = rows.map(r => ({pid: r.product_id?r.product_id[0]:0, name: r.product_id?r.product_id[1]:'—'}));
+    _topRows = rows.map(r => ({pid: r.product_id?r.product_id[0]:0, name: valueLabel(r.product_id?r.product_id[1]:'—')}));
     let html = '<table><thead><tr><th>#</th><th>Product / المنتج</th><th>Qty / الكمية</th><th>Revenue / الإيراد</th><th></th></tr></thead><tbody>';
     rows.forEach((r,i)=>{
-      const name = r.product_id ? r.product_id[1] : '—';
+      const name = valueLabel(r.product_id ? r.product_id[1] : '—');
       html += '<tr class="clickable" data-idx="'+i+'" title="Click for order lines / اضغط للتفاصيل"><td class="rank">'+(i+1)+'</td><td>'+esc(name)+'</td><td><b>'+fmtNum(Math.round((r.qty||0)*100)/100)+'</b></td><td>'+fmtCur(r.price_subtotal_incl||0)+'</td><td class="rowzoom">🔍</td></tr>';
     });
     html += '</tbody></table>';
@@ -1050,16 +1188,32 @@ async function loadTopProducts(){
 }
 
 /* --- INVENTORY DATA (shared by KPI + section) --- */
+/* Bakery items are sold without manufacturing records, so their on-hand figures are
+   meaningless. Alert only on PURCHASED inputs: storable + purchase_ok + sitting in a
+   child category of "All / Expenses" (Raw Materials, Packaging, Shop Used, ...) and with
+   no bill of materials. bom_count is not stored, so the BoM check is done client-side
+   from mrp.bom. This takes the alert set from ~355 rows down to ~65 real ones. */
 async function loadInventoryData(){
-  const rows = await searchRead('product.product', [['is_storable','=',true]],
-    ['display_name','default_code','qty_available','categ_id'], {limit:5000});
-  return rows.map(r => ({
-    id: r.id,
-    name: r.display_name || r.default_code || '—',
-    code: r.default_code || '',
-    qty: Number(r.qty_available)||0,
-    categ: r.categ_id ? String(r.categ_id[1]).split('/').pop().trim() : '—'
-  }));
+  const cats = await searchRead('product.category', [['complete_name','like','All / Expenses']], ['complete_name']);
+  const childIds = cats.filter(c => c.complete_name !== 'All / Expenses').map(c => c.id);
+  if (!childIds.length) return [];
+  const [boms, rows] = await Promise.all([
+    searchRead('mrp.bom', [], ['product_tmpl_id'], {limit:5000}),
+    searchRead('product.product',
+      [['is_storable','=',true],['purchase_ok','=',true],['categ_id','in',childIds]],
+      ['display_name','default_code','qty_available','categ_id','product_tmpl_id'], {limit:5000})
+  ]);
+  const hasBom = {};
+  boms.forEach(b => { if (b.product_tmpl_id) hasBom[b.product_tmpl_id[0]] = 1; });
+  return rows
+    .filter(r => !hasBom[r.product_tmpl_id && r.product_tmpl_id[0]])
+    .map(r => ({
+      id: r.id,
+      name: valueLabel(r.display_name || r.default_code || '—'),
+      code: r.default_code || '',
+      qty: Number(r.qty_available)||0,
+      categ: r.categ_id ? String(r.categ_id[1]).split('/').pop().trim() : '—'
+    }));
 }
 /* --- SECTION 5: INVENTORY ALERTS (clickable rows -> stock moves) --- */
 let _invAlerts = [];
@@ -1075,7 +1229,7 @@ async function loadInventory(){
     const nNeg = alerts.filter(p=>p.qty<0).length, nZero = alerts.filter(p=>p.qty===0).length, nLow = alerts.filter(p=>p.qty>0).length;
     let html = '<div style="margin-bottom:10px;font-size:.82rem;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap">'
       + '<span><b style="color:var(--danger)">'+nNeg+'</b> negative / سالب</span>'
-      + '<span><b style="color:#a01621">'+nZero+'</b> out of stock / نفد</span>'
+      + '<span><b style="color:var(--danger)">'+nZero+'</b> out of stock / نفد</span>'
       + '<span><b style="color:#a85a00">'+nLow+'</b> low / منخفض</span>'
       + '<span style="margin-inline-start:auto">'+alerts.length+' total · click a row for stock moves ↓</span></div>';
     html += '<div style="max-height:440px;overflow:auto;border:1px solid var(--border);border-radius:10px">';
@@ -1097,8 +1251,8 @@ async function loadInventory(){
 }
 
 /* --- SECTION 6: CUSTOMER INVOICES (period-aware, clickable rows) --- */
-const PAY_STATE = {paid:['green','Paid / مدفوعة'], not_paid:['red','Not Paid / غير مدفوعة'],
-  partial:['warn','Partial / جزئي'], in_payment:['warn','In Payment / قيد الدفع'],
+const PAY_STATE = {paid:['green','Paid / مدفوعة'], not_paid:['red','Not paid / غير مدفوعة'],
+  partial:['warn','Partly paid / جزئي'], in_payment:['warn','In payment / قيد الدفع'],
   reversed:['dark','Reversed / معكوسة'], invoicing_legacy:['green','—']};
 let _invoiceRows = [];
 async function loadInvoices(){
@@ -1139,7 +1293,7 @@ async function loadMonthly(){
     _months = months;
     const ids = AGGS.map(a=>a.id);
     const [posG, payG] = await Promise.all([
-      readGroup('pos.order', [['date_order','>=',odooDT(w.sixMoMs)],['state','in',['paid','done']]], ['amount_total'], ['date_order:month']),
+      readGroup('pos.order', [['date_order','>=',odooDT(w.sixMoMs)],['state','in',POS_STATES]], ['amount_total'], ['date_order:month']),
       readGroup('pos.payment', [['payment_method_id','in',ids],['payment_date','>=',odooDT(w.sixMoMs)]], ['amount'], ['payment_method_id','payment_date:month'])
     ]);
     const posMap = {}; posG.forEach(r=> posMap[monthKey(r['date_order:month'])] = r.amount_total||0);
@@ -1149,7 +1303,12 @@ async function loadMonthly(){
       payMap[id] = payMap[id] || {};
       payMap[id][monthKey(r['payment_date:month'])] = r.amount||0;
     });
-    const totalData = months.map(m => +(posMap[monthKey(m.label)]||0).toFixed(3));
+    const b2bMonth = {};
+    (await readGroup('account.move', b2bDomMs(w.sixMoMs, Date.now()+86400000), ['amount_total_signed'], ['invoice_date:month']))
+      .forEach(r => { b2bMonth[monthKey(r['invoice_date:month'])] = r.amount_total_signed||0; });
+    const posOnlyData  = months.map(m => +(posMap[monthKey(m.label)]||0).toFixed(3));
+    const b2bMonthData = months.map(m => +(b2bMonth[monthKey(m.label)]||0).toFixed(3));
+    const totalData    = months.map((m,i) => +(posOnlyData[i] + b2bMonthData[i]).toFixed(3));
     const series = AGGS.map(a => months.map(m => +(((payMap[a.id]||{})[monthKey(m.label)])||0).toFixed(3)));
 
     box.innerHTML = '<canvas id="monthlyChart"></canvas>';
@@ -1162,11 +1321,13 @@ async function loadMonthly(){
       data:{
         labels: months.map(m=>m.short),
         datasets:[
-          {label:'Total POS', data:totalData, borderColor:c.primary, backgroundColor:'rgba(27,67,50,.08)', borderWidth:3, tension:.3, fill:true, pointRadius:5, pointHoverRadius:8},
-          {label:'Talabat', data:series[0], borderColor:c.talabat, backgroundColor:c.talabat, borderWidth:2, tension:.3, pointRadius:3},
-          {label:'Jahez',   data:series[1], borderColor:c.jahez,   backgroundColor:c.jahez,   borderWidth:2, tension:.3, pointRadius:3},
-          {label:'Keeta',   data:series[2], borderColor:c.keeta,   backgroundColor:c.keeta,   borderWidth:2, tension:.3, pointRadius:3}
-        ]
+          {label:'Total sales (POS + B2B)', data:totalData, borderColor:c.primary, backgroundColor:'rgba(27,67,50,.08)', borderWidth:3, tension:.3, fill:true, pointRadius:5, pointHoverRadius:8},
+          {label:'POS', data:posOnlyData, borderColor:c.pos, backgroundColor:c.pos, borderWidth:2, tension:.3, pointRadius:3},
+          {label:'B2B invoices', data:b2bMonthData, borderColor:c.b2b, backgroundColor:c.b2b, borderWidth:2, tension:.3, pointRadius:3}
+        ].concat(AGGS.map((a,i) => ({
+          label:a.name, data:series[i], borderColor:c[a.colorVar], backgroundColor:c[a.colorVar],
+          borderWidth:2, tension:.3, pointRadius:3
+        })))
       },
       options:opts
     });
@@ -1182,7 +1343,7 @@ async function loadMonthly(){
 // there is no 'posted' state. 'in_process' + 'paid' = confirmed outbound payments.
 const PAY_DOMAIN = [['payment_type','=','outbound'],['state','in',['in_process','paid']]];
 const PAY_ST_LBL = {paid:['green','Paid / مدفوع'], in_process:['warn','In Process / قيد المعالجة']};
-const PAY_RED = '#8B0000';
+const PAY_SLATE = '#475569';   // vendor payments are routine, not a problem: never red
 let _payVendors = [], _payDays = [];
 async function loadPayments(){
   const box = document.getElementById('paymentsBox');
@@ -1237,7 +1398,7 @@ async function loadPayments(){
     if (!vendors.length){
       html += emptyMsg;
     } else {
-      html += '<div style="margin-bottom:8px;font-size:.82rem;color:var(--muted)">Top 10 vendors by amount paid · '+esc(PERIOD.label)+' · click a row for payments · <span style="color:#a01621;font-weight:700">red = paid &gt; 500 '+CUR+'</span></div>';
+      html += '<div style="margin-bottom:8px;font-size:.82rem;color:var(--muted)">Top 10 vendors by amount paid · '+esc(PERIOD.label)+' · click a row for payments · <span style="font-weight:800">bold = paid &gt; 500 '+CUR+'</span></div>';
       html += '<div class="table-wrap pay-table"><table><thead><tr><th>#</th><th>Vendor / المورد</th><th>Payments / الدفعات</th><th>Total Paid ('+CUR+')</th><th>Last Payment / آخر دفعة</th><th></th></tr></thead><tbody>';
       _payVendors.forEach((v,i)=>{
         html += '<tr class="clickable'+(v.total>500?' vend-hi':'')+'" data-vidx="'+i+'" title="Click for payments / اضغط للتفاصيل">'
@@ -1261,7 +1422,7 @@ async function loadPayments(){
     opts.onClick = (evt, els) => { if(els.length){ const d=_payDays[els[0].index]; if(d) drillPaymentsDay(d); } };
     charts.payments = new Chart(document.getElementById('payChart'), {
       type:'bar',
-      data:{ labels:days.map(d=>d.short), datasets:[{label:'Paid ('+CUR+')', data:payData, backgroundColor:PAY_RED, borderRadius:6}] },
+      data:{ labels:days.map(d=>d.short), datasets:[{label:'Paid ('+CUR+')', data:payData, backgroundColor:(chartColors().neutral||PAY_SLATE), borderRadius:6}] },
       options:opts
     });
   }catch(e){
@@ -1496,8 +1657,8 @@ function drillActiveProducts(){
   });
 }
 function drillLowStock(){
-  openModal('Low Stock Products <span class="arabic">مخزون منخفض</span>', 'Products below 5 units', async()=>{
-    const data = (window.__inv||[]).filter(p=>p.qty<5).sort((a,b)=>a.qty-b.qty);
+  openModal('Low Stock — purchased items <span class="arabic">مخزون منخفض</span>', 'Purchased inputs with 5 or fewer on hand (bakery items excluded: they are sold without manufacturing records)', async()=>{
+    const data = (window.__inv||[]).filter(p=>p.qty<=5).sort((a,b)=>a.qty-b.qty);
     return {
       columns:['Product','Category','Qty','Status'],
       rows: data.map(p=>{
@@ -1505,19 +1666,25 @@ function drillLowStock(){
         if(p.qty<0){badge='dark';st='Negative';} else if(p.qty===0){badge='red';st='Out of stock';} else {badge='warn';st='Low';}
         return [ p.name, p.categ, {v:Math.round(p.qty*100)/100, html:'<b>'+(Math.round(p.qty*100)/100)+'</b>'}, {html:'<span class="badge '+badge+'">'+st+'</span>', csv:st} ];
       }),
-      meta:'<span><b>'+data.length+'</b> products below 5</span>',
+      meta:'<span><b>'+data.length+'</b> purchased items at 5 or fewer</span>',
       filenameBase:'low_stock'
     };
   });
 }
 function drillVendorBills(){
-  openModal('Open Vendor Bills <span class="arabic">فواتير موردين مفتوحة</span>', 'Draft vendor bills', async()=>{
-    const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','draft']],
-      ['name','partner_id','amount_total','invoice_date'], {limit:500, order:'invoice_date desc, id desc'});
+  openModal('Open Vendor Bills <span class="arabic">فواتير موردين مفتوحة</span>', 'Posted bills still unpaid or partly paid · all dates', async()=>{
+    const rows = await searchRead('account.move',
+      [['move_type','=','in_invoice'],['state','=','posted'],['payment_state','in',['not_paid','partial']]],
+      ['name','partner_id','amount_total','amount_residual','invoice_date','payment_state'],
+      {limit:1000, order:'invoice_date desc, id desc'});
+    const tot = rows.reduce((a,r)=>a+(r.amount_residual||0),0);
     return {
-      columns:['Bill #','Vendor','Amount ('+CUR+')','Date'],
-      rows: rows.map(r=>[ r.name||'(draft)', r.partner_id?r.partner_id[1]:'—', {v:r.amount_total||0, html:fmtCur(r.amount_total||0)}, r.invoice_date||'—' ]),
-      meta:'<span><b>'+rows.length+'</b> draft bills</span>',
+      columns:['Bill #','Vendor','Bill total ('+CUR+')','Outstanding ('+CUR+')','Date','Status'],
+      rows: rows.map(r=>[ r.name||'—', r.partner_id?r.partner_id[1]:'—',
+        {v:r.amount_total||0, html:fmtCur(r.amount_total||0)},
+        {v:r.amount_residual||0, html:'<b>'+fmtCur(r.amount_residual||0)+'</b>'},
+        r.invoice_date||'—', valueLabel(r.payment_state) ]),
+      meta:'<span><b>'+rows.length+'</b> bills · <b>'+fmtCur(tot)+'</b> outstanding</span>',
       filenameBase:'open_vendor_bills'
     };
   });
@@ -1699,7 +1866,6 @@ const KPI_DRILL = {
   month: () => { const t=bhTodayParts(); const mMs=bhMidnightUtcMs(t.y,t.m,1), tomMs=bhMidnightUtcMs(t.y,t.m,t.d)+86400000;
               drillPosOrders('POS Orders — This Month', 'This month sales',
               [['date_order','>=',odooDT(mMs)],['date_order','<',odooDT(tomMs)],['state','in',['paid','done']]], 'pos_month'); },
-  active: drillActiveProducts,
   low: drillLowStock,
   vendor: drillVendorBills,
   purchases: drillPurchases
