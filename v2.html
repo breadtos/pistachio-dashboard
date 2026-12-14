@@ -772,7 +772,7 @@ function fmtClock(s){ const d = s ? new Date(String(s).replace(' ','T')+'Z') : n
   return d ? new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(d) : '—'; }
 
 /* ======================= RENDER: TODAY ======================= */
-async function renderToday(){
+async function renderToday(seq){
   const body = document.getElementById('body');
   const r = {from:STATE.day, to:STATE.day+DAY};
   const prev = {from:STATE.day - 7*DAY, to:STATE.day - 6*DAY};
@@ -833,7 +833,7 @@ async function renderToday(){
     h += '</div>';
   }
   h += '<div class="upd">Updated '+fmtClock(new Date().toISOString().slice(0,19).replace('T',' '))+' · data refreshes every 5 minutes</div>';
-  body.innerHTML = h;
+  if (!commit(seq, h)) return;   // a newer paint started while this loaded
 
   /* ---- drill wiring ---- */
   document.getElementById('k-sales').onclick = () => pushSheet(async () => ({
@@ -894,7 +894,7 @@ async function renderToday(){
 }
 
 /* ======================= RENDER: MONTH / RANGE ======================= */
-async function renderMonth(){
+async function renderMonth(seq){
   const body = document.getElementById('body');
   const r = rangeNow();
   const span = Math.round((r.to - r.from)/DAY);
@@ -975,7 +975,7 @@ async function renderMonth(){
        : '<div class="sh-empty">No sales.</div>')
      + '</div>';
   h += '<div class="upd">Updated '+fmtClock(new Date().toISOString().slice(0,19).replace('T',' '))+'</div>';
-  body.innerHTML = h;
+  if (!commit(seq, h)) return;   // a newer paint started while this loaded
 
   document.getElementById('k-sales').onclick = () => pushSheet(async () => ({
     title:'Sales · '+r.label, sub:'What makes up this number', total:sv.total,
@@ -1035,7 +1035,7 @@ async function weeklySeries(from, to){
 }
 
 /* ======================= RENDER: MONEY ======================= */
-async function renderMoney(){
+async function renderMoney(seq){
   const body = document.getElementById('body');
   const m = await money();
   const rc = m.recv, pa = m.pay;
@@ -1087,7 +1087,7 @@ async function renderMoney(){
        + '<div class="b">'+f3(p.amount)+'</div></div>').join('') : '<div class="sh-empty">No supplier payments this week.</div>')
      + '</div>';
   h += '<div class="upd">As of today · remaining amounts exactly as the bills show them</div>';
-  body.innerHTML = h;
+  if (!commit(seq, h)) return;   // a newer paint started while this loaded
 
   const custDocs = (dom, title, sub) => async () => {
     const rows = await searchRead('account.move', [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
@@ -1205,9 +1205,28 @@ function preset(k){
   if (k === 'lastmonth'){ let y=t.y,m=t.m-1; if(m<1){m=12;y--;} STATE.range=null; STATE.mon={y:y,m:m}; STATE.tab='month';
     document.getElementById('pick').classList.remove('on'); return paint(); }
 }
+/* Tapping a tab while the previous one is still loading used to be dropped:
+   paint() returned early and nothing re-ran, so the body kept the old tab's
+   content under the new tab's header.
+
+   PAINT_PENDING remembers that a newer paint was asked for, and the in-flight
+   one runs it as it finishes, so no tap is lost. PAINT_SEQ is a token taken at
+   the start of each paint; a render only writes through commit(), which
+   refuses once a newer paint has begun, so a slow query landing late cannot
+   repaint a screen that has already moved on. */
+let PAINT_SEQ = 0;
+let PAINT_PENDING = false;
+
+function commit(seq, html){
+  if (seq !== PAINT_SEQ) return false;
+  document.getElementById('body').innerHTML = html;
+  return true;
+}
+
 async function paint(){
-  if (STATE.loading) return;
+  if (STATE.loading){ PAINT_PENDING = true; return; }
   STATE.loading = true;
+  const seq = ++PAINT_SEQ;
   paintHeader();
   const body = document.getElementById('body');
   body.innerHTML = '<div class="card"><div class="skel" style="width:45%;margin-bottom:12px"></div>'
@@ -1216,14 +1235,17 @@ async function paint(){
                  + '<div class="card"><div class="skel" style="width:60%"></div></div>';
   try{
     if (!UID) await authenticate();
-    if (STATE.tab === 'money') await renderMoney();
-    else if (STATE.tab === 'month' || STATE.range) await renderMonth();
-    else await renderToday();
+    if (STATE.tab === 'money') await renderMoney(seq);
+    else if (STATE.tab === 'month' || STATE.range) await renderMonth(seq);
+    else await renderToday(seq);
   }catch(e){
     console.error('paint error', e);
-    body.innerHTML = '<div class="card"><div class="err">Could not load the data.<br>'
-      + esc(String(e && e.message || e).slice(0,140))+'<br><button onclick="paint()">Try again</button></div></div>';
-  }finally{ STATE.loading = false; }
+    commit(seq, '<div class="card"><div class="err">Could not load the data.<br>'
+      + esc(String(e && e.message || e).slice(0,140))+'<br><button onclick="paint()">Try again</button></div></div>');
+  }finally{
+    STATE.loading = false;
+    if (PAINT_PENDING){ PAINT_PENDING = false; paint(); }
+  }
 }
 function go(tab){
   STATE.tab = tab;
