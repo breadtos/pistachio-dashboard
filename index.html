@@ -83,6 +83,7 @@ a{color:inherit;text-decoration:none}
 .st .card{flex:1;padding:11px 12px;margin:0;min-width:0}
 .mid{font-size:21px;font-weight:700;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mid small{font-size:11px;color:var(--mut);font-weight:500;margin-left:3px}
+.pdn{font-size:9.5px;color:var(--mut);font-weight:500;margin-top:2px;line-height:1.2}
 
 /* ---------- list rows ---------- */
 .li{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px;gap:8px;cursor:pointer}
@@ -410,21 +411,45 @@ async function topCustomers(from, to, limit){
     .sort((a,b) => b.net - a.net).slice(0, limit||5);
 }
 
-async function stats(from, to, want){
-  const [sv, purch, refs, paid] = await Promise.all([
+/* Real money out to suppliers - one definition, used by the Month card, its
+   drill-down and the Money tab, so those three can never disagree.
+
+   payment_type 'outbound' matters: partner_type 'supplier' alone also
+   matches refunds RECEIVED from a supplier, which are money coming in.
+
+   SUPPLIER_PAY_BANK_ONLY excludes cash journals. It is FALSE here on
+   purpose. The Bread Toast dashboard sets it true because there the branch
+   Cash payments are internal funding legs mirroring an HQ cheque, so
+   counting them doubles the figure. This database is single-company, so a
+   cash payment to a supplier is real money out and must stay in. Flip it
+   only if cash payments here turn out to be internal legs too. */
+const SUPPLIER_PAY_BANK_ONLY = false;
+
+function supPayDom(from, to){
+  return [['partner_type','=','supplier'], ['payment_type','=','outbound'],
+          ['state','not in',['draft','canceled']]]
+    .concat(SUPPLIER_PAY_BANK_ONLY ? [['journal_id.type','=','bank']] : [])
+    .concat([['date','>=',bhDateString(from)], ['date','<=',bhDateString(to-DAY)]]);
+}
+
+/* payTo: payments cover the WHOLE period while sales stop at today on the
+   current month, because a post-dated cheque is already drawn on the bank. */
+async function stats(from, to, want, payTo){
+  const paidDom = supPayDom(from, payTo || to);
+  const [sv, purch, refs, paid, post] = await Promise.all([
     sales(from,to),
     readGroup('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
       ['invoice_date','>=',bhDateString(from)],['invoice_date','<=',bhDateString(to-DAY)]], ['amount_total'], []),
     readGroup('account.move', [['move_type','=','out_refund'],['state','=','posted'],
       ['invoice_date','>=',bhDateString(from)],['invoice_date','<=',bhDateString(to-DAY)]], ['amount_total'], []),
+    want === 'month' ? readGroup('account.payment', paidDom, ['amount'], []) : Promise.resolve([]),
     want === 'month'
-      ? readGroup('account.payment', [['partner_type','=','supplier'],['state','not in',['draft','canceled']],
-          ['date','>=',bhDateString(from)],['date','<=',bhDateString(to-DAY)]], ['amount'], [])
+      ? readGroup('account.payment', paidDom.concat([['date','>',bhDateString(todayMs)]]), ['amount'], [])
       : Promise.resolve([])
   ]);
   const g = a => (a && a[0] ? a[0] : {});
   return {sales:sv, purchases:g(purch).amount_total||0, returns:g(refs).amount_total||0,
-          paidSuppliers:g(paid).amount||0};
+          paidSuppliers:g(paid).amount||0, paidPostDated:g(post).amount||0};
 }
 
 /* daily buckets (POS + B2B) across a window */
@@ -500,9 +525,9 @@ async function money(){
     searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
       ['payment_state','in',['not_paid','partial']]],
       ['name','partner_id','amount_residual','invoice_date','invoice_date_due'], {limit:5000}),
-    searchRead('account.payment', [['partner_type','=','supplier'],['state','not in',['draft','canceled']],
-      ['date','>=',bhDateString(todayMs - 6*DAY)]],
-      ['partner_id','amount','date','memo'], {limit:500, order:'date desc'})
+    // Same definition as the Month card, so the two cannot disagree.
+    searchRead('account.payment', supPayDom(todayMs - 6*DAY, todayMs + DAY),
+      ['partner_id','amount','date','memo','journal_id'], {limit:500, order:'date desc'})
   ]);
   const ageOf = r => Math.floor((todayMs - Date.parse(r.invoice_date_due || r.invoice_date)) / DAY);
   const recv = {total:0, b1:0, b2:0, b3:0, byPartner:{}};
@@ -907,7 +932,7 @@ async function renderMonth(seq){
 
   const [sv, pv, ch, chPrev, st, tp, tc, cust] = await Promise.all([
     sales(r.from, cmpTo), sales(prevCmp.from, prevCmp.to), channels(r.from, cmpTo), channels(prevCmp.from, prevCmp.to),
-    stats(r.from, cmpTo, 'month'), topProducts(r.from, cmpTo, 5), topCategories(r.from, cmpTo, 5), topCustomers(r.from, cmpTo, 5)
+    stats(r.from, cmpTo, 'month', r.to), topProducts(r.from, cmpTo, 5), topCategories(r.from, cmpTo, 5), topCustomers(r.from, cmpTo, 5)
   ]);
   const bars = STATE.range
     ? (span <= 31 ? await dailySeries(r.from, cmpTo) : await weeklySeries(r.from, cmpTo))
@@ -939,7 +964,9 @@ async function renderMonth(seq){
      + '<div class="card tap" id="k-purch"><div class="lab">Purchases</div><div class="mid">'+f0(st.purchases)+'</div></div>'
      + '<div class="card tap" id="k-ret"><div class="lab">Returns</div><div class="mid">'+f0(st.returns)
      + '<small>'+pct(st.returns, sv.total).toFixed(1)+'%</small></div></div>'
-     + '<div class="card tap" id="k-paid"><div class="lab">Paid suppliers</div><div class="mid">'+f0(st.paidSuppliers)+'</div></div></div>';
+     + '<div class="card tap" id="k-paid"><div class="lab">Paid suppliers</div><div class="mid">'+f0(st.paidSuppliers)+'</div>'
+     + (st.paidPostDated > 0 ? '<div class="pdn">incl. post-dated '+f0(st.paidPostDated)+'</div>' : '')
+     + '</div></div>';
 
   const chMax = Math.max.apply(null, ch.map(c => Math.abs(c.amount)).concat([1]));
   const prevOf = k => { const x = chPrev.find(c => c.key === k); return x ? x.amount : 0; };
@@ -994,11 +1021,15 @@ async function renderMonth(seq){
   });
   document.getElementById('k-ret').onclick = () => pushSheet(lvlInvoices('Returns · '+r.label, [['move_type','=','out_refund']]));
   document.getElementById('k-paid').onclick = () => pushSheet(async () => {
-    const rows = await searchRead('account.payment', [['partner_type','=','supplier'],['state','not in',['draft','canceled']],
-      ['date','>=',bhDateString(r.from)],['date','<=',bhDateString(cmpTo-DAY)]],
-      ['partner_id','amount','date'], {limit:600, order:'amount desc'});
-    return {title:'Paid to suppliers · '+r.label, sub:rows.length+' payments',
-      rows:rows.map(p => ({label:p.partner_id?p.partner_id[1]:'—', sub:p.date, amount:p.amount||0}))};
+    const rows = await searchRead('account.payment', supPayDom(r.from, r.to),
+      ['partner_id','amount','date','journal_id'], {limit:600, order:'amount desc'});
+    const tdy = bhDateString(todayMs);
+    const pdt = rows.filter(p => p.date > tdy).reduce((s,p) => s + (p.amount||0), 0);
+    return {title:'Paid to suppliers · '+r.label,
+      sub:rows.length+' payments'+(pdt > 0 ? ' · incl. post-dated '+f3(pdt) : ''),
+      rows:rows.map(p => ({label:p.partner_id?p.partner_id[1]:'—',
+        sub:p.date+(p.date > tdy ? ' · post-dated' : ''),
+        amount:p.amount||0}))};
   });
   body.querySelectorAll('[data-ch]').forEach(el => el.onclick = () => {
     const k = el.dataset.ch, c = ch.find(x => x.key === k);
