@@ -417,12 +417,16 @@ async function topCustomers(from, to, limit){
    payment_type 'outbound' matters: partner_type 'supplier' alone also
    matches refunds RECEIVED from a supplier, which are money coming in.
 
-   SUPPLIER_PAY_BANK_ONLY excludes cash journals. It is FALSE here on
-   purpose. The Bread Toast dashboard sets it true because there the branch
-   Cash payments are internal funding legs mirroring an HQ cheque, so
-   counting them doubles the figure. This database is single-company, so a
-   cash payment to a supplier is real money out and must stay in. Flip it
-   only if cash payments here turn out to be internal legs too. */
+   SUPPLIER_PAY_BANK_ONLY excludes cash journals. It is FALSE here on purpose:
+   cash payments in this database are real money out of the till - fuel, gas,
+   an urgent grocery run - and must stay in the figure.
+
+   Bread Toast cannot use a flat switch, because there cash is a mixture: most
+   of its cash payments are internal funding legs mirroring an HQ cheque, but
+   some are real till purchases. That dashboard identifies the legs by their
+   matching "Inter-company clearing" entry and drops only those. If this
+   database ever grows the same inter-company arrangement, copy that approach
+   rather than flipping this to true, which would throw away the real ones. */
 const SUPPLIER_PAY_BANK_ONLY = false;
 
 function supPayDom(from, to){
