@@ -2050,8 +2050,32 @@ function init(){
    convenience: the Worker checks it on every single request, and the moment it
    answers 401 the stored copy is dropped and the gate comes back. The key is
    never put in the URL.                                                     */
-const GATE_STORE = 'pista_dash_key';
+/* One password opens both dashboards, so both pages store it under the same
+   name. They share an origin (breadtos.github.io), which is what makes that
+   work - and also means either page can read it, so the key is never treated
+   as an authority: the Worker checks it on every request. */
+const GATE_STORE = 'dash_key';
+const LEGACY_STORES = ['bt_dash_key', 'pista_dash_key'];
 const REMEMBER_STORE = GATE_STORE + '_remember';
+/* Move an already-unlocked key over from the old per-dashboard names. Bread
+   Toast first: when the two passwords were merged, its value is the one that
+   survived, so a Bread Toast session carries straight over while a stale
+   Pistachio one is rejected on first use and cleared. */
+(function migrateKey(){
+  try {
+    if (!localStorage.getItem(GATE_STORE)){
+      for (const old of LEGACY_STORES){
+        let v = null;
+        try { v = localStorage.getItem(old) || sessionStorage.getItem(old); } catch(e){}
+        if (v){ localStorage.setItem(GATE_STORE, v); break; }
+      }
+    }
+  } catch(e){}
+  LEGACY_STORES.forEach(function(old){
+    try { localStorage.removeItem(old); } catch(e){}
+    try { sessionStorage.removeItem(old); } catch(e){}
+  });
+})();
 function readKey(){
   try { const v = localStorage.getItem(GATE_STORE); if (v) return v; } catch(e){}
   try { return sessionStorage.getItem(GATE_STORE) || null; } catch(e){ return null; }
