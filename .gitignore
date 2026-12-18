@@ -21,6 +21,7 @@
 !v2.html
 !site.webmanifest
 !verify-page.mjs
+!verify-switch.mjs
 !package.json
 
 # --- icons / images ------------------------------------------------------

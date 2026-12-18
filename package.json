@@ -5,7 +5,8 @@
   "scripts": {
     "verify": "node verify-page.mjs",
     "verify:local": "node verify-page.mjs --local",
-    "test:worker": "node worker/test-worker.mjs"
+    "test:worker": "node worker/test-worker.mjs",
+    "verify:switch": "node verify-switch.mjs"
   },
   "devDependencies": {
     "eslint": "8.57.0",

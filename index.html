@@ -58,7 +58,10 @@ a{color:inherit;text-decoration:none}
   padding-left:calc(16px + env(safe-area-inset-left));
   padding-right:calc(16px + env(safe-area-inset-right));
   display:flex;justify-content:space-between;align-items:center;gap:10px}
-.top .brand{display:flex;align-items:center;gap:9px;min-width:0}
+.top .brand{display:flex;align-items:center;gap:9px;min-width:0;
+  font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.top .brand:active{opacity:.6}
+.brand-c{font-style:normal;font-size:13px;opacity:.75;margin-left:-3px}
 /* The logo's own background is white, so on the brown header it sits in a
    cream chip rather than being keyed out - removing the white would leave
    fringes on the antialiased edges and eat any white inside the artwork. */
@@ -165,6 +168,18 @@ a{color:inherit;text-decoration:none}
   padding:10px 16px max(22px,env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;
   max-width:480px;margin:0 auto;transform:translateY(100%);transition:transform .22s ease}
 .sheet.on{transform:translateY(0)}
+.cs-h{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--mut);padding:4px 2px 12px}
+.cs-i{display:flex;align-items:center;gap:14px;padding:14px;margin-bottom:10px;
+  border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--ink);
+  background:var(--card)}
+.cs-i:active{background:var(--soft)}
+.cs-i img{width:46px;height:46px;border-radius:12px;flex:none;object-fit:contain;background:#fff}
+.cs-i b{font-size:1.02rem;font-weight:700;display:block}
+.cs-i small{display:block;font-size:.76rem;color:var(--mut);margin-top:2px}
+.cs-i.cur{border-color:#2E7D4F;background:var(--soft)}
+.cs-i .tick{margin-left:auto;font-size:15px;color:#2E7D4F}
+.cs-i .go{margin-left:auto;font-size:19px;color:var(--mut)}
 .grab{width:42px;height:4px;border-radius:2px;background:#D2C5AC;margin:0 auto 14px}
 .sh-head{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px;gap:10px}
 .sh-head .t1{font-size:16px;font-weight:700;line-height:1.25}
@@ -217,6 +232,9 @@ a{color:inherit;text-decoration:none}
   .gate-btn{width:100%;margin-top:12px;padding:13px;border:none;border-radius:10px;cursor:pointer;background:var(--head2);
             color:#fff;font-size:.98rem;font-weight:700;letter-spacing:.3px;transition:background .15s;}
   .gate-btn:hover{background:#8A6F4D;}
+  .gate-rem{display:flex;align-items:center;gap:8px;margin-top:12px;
+    font-size:.82rem;color:#8A6F4D;cursor:pointer;user-select:none;justify-content:center}
+  .gate-rem input{width:16px;height:16px;accent-color:var(--head2);cursor:pointer}
   .gate-err{min-height:20px;margin-top:12px;color:#c0392b;font-size:.85rem;font-weight:600;opacity:0;transition:opacity .15s;}
   .gate-err.show{opacity:1;}
   @keyframes gateShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
@@ -233,7 +251,9 @@ a{color:inherit;text-decoration:none}
     <form id="gateForm" autocomplete="off">
       <input id="gatePass" class="gate-input" type="password" placeholder="Enter password"
              aria-label="Password" autocomplete="current-password"/>
-      <button class="gate-btn" type="submit">Unlock</button>
+      <label class="gate-rem"><input type="checkbox" id="gateRemember" checked>
+    Remember on this device</label>
+  <button class="gate-btn" type="submit">Unlock</button>
     </form>
     <div id="gateErr" class="gate-err" role="alert"></div>
   </div>
@@ -242,10 +262,11 @@ a{color:inherit;text-decoration:none}
 <div class="app" id="app" style="display:none">
   <div class="stickytop">
     <div class="top">
-      <span class="brand">
+      <button class="brand" id="brandBtn" type="button" aria-haspopup="dialog"
+              aria-label="Switch company">
         <img src="assets/logo.png" alt="" width="32" height="32" decoding="async">
-        <b>Pistachio Sweets</b>
-      </span>
+        <b>Pistachio Sweets</b><i class="brand-c" aria-hidden="true">⌄</i>
+      </button>
       <button id="themeBtn" class="themeBtn" type="button" aria-label="Switch theme">&#9790;</button>
       <div class="d" id="dctl"></div>
     </div>
@@ -276,6 +297,7 @@ a{color:inherit;text-decoration:none}
 </div>
 
 <div class="ov" id="ov"></div>
+<div class="sheet" id="cs" role="dialog" aria-modal="true" aria-label="Switch company"></div>
 <div class="sheet" id="sheet"></div>
 
 <script>
@@ -462,6 +484,63 @@ function dLabel(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday
 function dShort(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,day:'numeric',month:'short'}).format(new Date(ms)); }
 function dFull(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,day:'numeric',month:'short',year:'numeric'}).format(new Date(ms)); }
 function mLabel(y,m){ return new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(Date.UTC(y,m-1,1))); }
+
+/* ---------- the view, carried in the URL hash ----------
+   Switching dashboards is a normal navigation, so the only way to arrive on
+   the same view is to put it in the URL. Never the key - only what is already
+   on screen. */
+function iso(ms){ return bhDateString(ms); }
+function viewHash(){
+  const p = ['tab=' + STATE.tab];
+  if (STATE.range) p.push('from=' + iso(STATE.range.from), 'to=' + iso(STATE.range.to - DAY));
+  else if (STATE.tab === 'month') p.push('mon=' + STATE.mon.y + '-' + String(STATE.mon.m).padStart(2,'0'));
+  else p.push('day=' + iso(STATE.day));
+  return '#' + p.join('&');
+}
+function applyHash(){
+  const h = String(location.hash || '').replace(/^#/, '');
+  if (!h) return;
+  const q = {};
+  h.split('&').forEach(kv => { const i = kv.indexOf('='); if (i > 0) q[kv.slice(0,i)] = kv.slice(i+1); });
+  const TABS = ['today','month','money','drivers','customers'];
+  if (TABS.includes(q.tab)) STATE.tab = q.tab;
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.day || '');
+  if (day) STATE.day = bhMidnightUtcMs(+day[1], +day[2], +day[3]);
+  const mon = /^(\d{4})-(\d{2})$/.exec(q.mon || '');
+  if (mon) STATE.mon = {y:+mon[1], m:+mon[2]};
+  const f = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.from || '');
+  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.to || '');
+  if (f && t){
+    const from = bhMidnightUtcMs(+f[1], +f[2], +f[3]);
+    const to = bhMidnightUtcMs(+t[1], +t[2], +t[3]) + DAY;
+    STATE.range = {from:from, to:to, label:dShort(from) + ' – ' + dShort(to - DAY)};
+  }
+}
+
+/* ---------- company switcher ---------- */
+const DASHBOARDS = [
+  {name:'Bread Toast',      logo:'assets/breadtoast-192.png',
+   url:'https://breadtos.github.io/breadtoast-dashboard/', self:false},
+  {name:'Pistachio Sweets', logo:'assets/logo.png',
+   url:'https://breadtos.github.io/pistachio-dashboard/',  self:true}
+];
+function closeSwitcher(){
+  const ov = document.getElementById('ov'), cs = document.getElementById('cs');
+  cs.classList.remove('on'); ov.classList.remove('on');
+}
+function openSwitcher(){
+  const ov = document.getElementById('ov'), cs = document.getElementById('cs');
+  const hash = viewHash();
+  cs.innerHTML = '<div class="grab"></div><div class="cs-h">Switch company</div>'
+    + DASHBOARDS.map(c => c.self
+        ? '<div class="cs-i cur"><img src="'+c.logo+'" alt="" width="46" height="46">'
+          + '<div><b>'+esc(c.name)+'</b><small>You are here</small></div>'
+          + '<span class="tick">●</span></div>'
+        : '<a class="cs-i" href="'+c.url+hash+'"><img src="'+c.logo+'" alt="" width="46" height="46">'
+          + '<div><b>'+esc(c.name)+'</b><small>Open this dashboard</small></div>'
+          + '<span class="go">›</span></a>').join('');
+  ov.classList.add('on'); cs.classList.add('on');
+}
 
 /* ---------- state ---------- */
 const T = bhTodayParts();
@@ -1881,6 +1960,9 @@ function preset(k){
 let PAINT_SEQ = 0;
 let PAINT_PENDING = false;
 
+function syncHash(){
+  try { history.replaceState(null, '', viewHash()); } catch(e){}
+}
 function commit(seq, html){
   if (seq !== PAINT_SEQ) return false;
   document.getElementById('body').innerHTML = html;
@@ -1892,6 +1974,7 @@ async function paint(){
   STATE.loading = true;
   const seq = ++PAINT_SEQ;
   paintHeader();
+  syncHash();
   const body = document.getElementById('body');
   body.innerHTML = '<div class="card"><div class="skel" style="width:45%;margin-bottom:12px"></div>'
                  + '<div class="skel" style="width:70%;height:34px;margin-bottom:10px"></div>'
@@ -1932,7 +2015,8 @@ function go(tab){
 }
 function boot(){
   document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
-  document.getElementById('ov').onclick = closeSheet;
+  document.getElementById('ov').onclick = () => { closeSheet(); closeSwitcher(); };
+  document.getElementById('brandBtn').onclick = openSwitcher;
   document.getElementById('papply').onclick = () =>
     applyRange(document.getElementById('pf').value, document.getElementById('pt').value);
   document.querySelectorAll('.pre button[data-pre]').forEach(b => b.onclick = () => preset(b.dataset.pre));
@@ -1957,11 +2041,32 @@ function init(){
    could not already type, the Worker answers 401 when it does not match, and
    wrong passwords are rejected server-side where the rejection counts.
 
-   The typed value is held in memory and mirrored to sessionStorage so a
-   refresh does not ask again; it clears when the browser closes. It is
-   discarded the moment the Worker rejects it.                              */
+   The typed value is held in memory and mirrored to storage so neither a
+   refresh nor a hop to the other dashboard asks again. Both pages sit on the
+   same origin, so each keeps its own key under its own name.
+
+   "Remember on this device" chooses localStorage (survives the browser
+   closing) over sessionStorage (does not). Either way the key is only ever a
+   convenience: the Worker checks it on every single request, and the moment it
+   answers 401 the stored copy is dropped and the gate comes back. The key is
+   never put in the URL.                                                     */
 const GATE_STORE = 'pista_dash_key';
-try { DASH_KEY = sessionStorage.getItem(GATE_STORE) || null; } catch(e){ DASH_KEY = null; }
+const REMEMBER_STORE = GATE_STORE + '_remember';
+function readKey(){
+  try { const v = localStorage.getItem(GATE_STORE); if (v) return v; } catch(e){}
+  try { return sessionStorage.getItem(GATE_STORE) || null; } catch(e){ return null; }
+}
+function rememberPref(){
+  try { return localStorage.getItem(REMEMBER_STORE) !== '0'; } catch(e){ return true; }
+}
+function storeKey(val, remember){
+  try { localStorage.setItem(REMEMBER_STORE, remember ? '1' : '0'); } catch(e){}
+  try {
+    if (remember){ localStorage.setItem(GATE_STORE, val); sessionStorage.removeItem(GATE_STORE); }
+    else { sessionStorage.setItem(GATE_STORE, val); localStorage.removeItem(GATE_STORE); }
+  } catch(e){}
+}
+DASH_KEY = readKey();
 
 function gateEls(){
   return {inp:document.getElementById('gatePass'), err:document.getElementById('gateErr'),
@@ -1974,6 +2079,7 @@ function unlockDashboard(){
 }
 function forgetKey(){
   DASH_KEY = null;
+  try { localStorage.removeItem(GATE_STORE); } catch(e){}
   try { sessionStorage.removeItem(GATE_STORE); } catch(e){}
 }
 function gateFail(msg){
@@ -1998,7 +2104,8 @@ async function submitGate(ev){
   DASH_KEY = val;
   try {
     await tryKey();
-    try { sessionStorage.setItem(GATE_STORE, val); } catch(e){}
+    const rb = document.getElementById('gateRemember');
+    storeKey(val, !rb || rb.checked);
     unlockDashboard();
   } catch(e){
     forgetKey();
@@ -2008,6 +2115,9 @@ async function submitGate(ev){
   }
 }
 async function bootGate(){
+  applyHash();
+  const rb0 = document.getElementById('gateRemember');
+  if (rb0) rb0.checked = rememberPref();
   // Theme first, so the gate card itself is already in the right palette.
   applyTheme(savedTheme());
   const tb = document.getElementById('themeBtn');
