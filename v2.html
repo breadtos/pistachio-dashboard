@@ -252,6 +252,9 @@ const DAY = 86400000;
 // dayLabel()/monthLabel() in the shared helpers reproduce Odoo's read_group labels
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let UID = null, refreshTimer = null;
+// The dashboard key. Sent as X-Dash-Key on every call and checked by the
+// Worker; nothing derived from it is stored in this file.
+let DASH_KEY = null;
 
 /* ---------- sales definition (shared by every tab) ---------- */
 const POS_STATES = ['paid','done','invoiced'];
@@ -645,7 +648,9 @@ async function rawRpc(endpoint, method, params){
     let res;
     try {
       res = await fetch(RPC_BASE + endpoint, {
-        method: 'POST', headers: { 'Content-Type': 'text/xml' }, body
+        method: 'POST',
+        headers: { 'Content-Type': 'text/xml', 'X-Dash-Key': DASH_KEY || '' },
+        body
       });
     } catch (e){
       const err = new Error('NETWORK'); err.cors = true; throw err;   // CORS/offline
@@ -653,6 +658,9 @@ async function rawRpc(endpoint, method, params){
     if ((res.status === 429 || res.status === 503) && attempt < 6){
       await sleep(250 * Math.pow(2, attempt) + Math.random()*150);    // backoff + jitter
       continue;
+    }
+    if (res.status === 401){
+      const err = new Error('UNAUTHORIZED'); err.unauthorized = true; throw err;
     }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return parseXmlRpc(await res.text());
@@ -1311,54 +1319,78 @@ function init(){
 }
 
 /* ---------- PASSWORD GATE ----------
-   Client-side gate: keeps casual visitors out of the dashboard UI. The stored
-   value is the SHA-256 of the password, never the password itself. Unlock is
-   remembered in sessionStorage, so it survives a refresh but clears when the
-   browser closes. NOTE: this gates the UI only — it is not a server-side
-   access control (see the deploy notes). */
-const GATE_HASH = '5ca902a4ac8334775a77b1cd5b1726d92b7c9854b9c1e28e0e4682f945861f9e';
-const GATE_KEY  = 'pista_dash_auth';
+   The page used to hold GATE_HASH, the SHA-256 of the password, and compare
+   locally. That published the hash alongside the page it protected and guarded
+   only the UI: the proxy behind it accepted anyone.
 
-async function sha256Hex(str){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-}
-function gateUnlocked(){
-  try { return sessionStorage.getItem(GATE_KEY) === GATE_HASH; } catch(e){ return false; }
+   Now the typed value is sent as the X-Dash-Key header on every request and
+   compared against a Worker secret. The page stores nothing the visitor could
+   not already type, the Worker answers 401 when it does not match, and a wrong
+   key is rejected server-side where the rejection counts.
+
+   The value is held in memory and mirrored to sessionStorage so a refresh does
+   not ask again; it clears when the browser closes, and is discarded the moment
+   the Worker rejects it.                                                    */
+const GATE_STORE = 'pista_dash_key';
+try { DASH_KEY = sessionStorage.getItem(GATE_STORE) || null; } catch(e){ DASH_KEY = null; }
+
+function gateEls(){
+  return {inp:document.getElementById('gatePass'), err:document.getElementById('gateErr'),
+          card:document.getElementById('gateCard'), form:document.getElementById('gateForm')};
 }
 function unlockDashboard(){
   const g = document.getElementById('gate');
   if (g) g.remove();
   init();
 }
+function forgetKey(){
+  DASH_KEY = null;
+  try { sessionStorage.removeItem(GATE_STORE); } catch(e){}
+}
+function gateFail(msg){
+  const {inp, err, card} = gateEls();
+  err.textContent = msg;
+  err.classList.add('show');
+  if (inp){ inp.value = ''; inp.focus(); }
+  if (card){ card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+}
+/** Ask the Worker whether this key is good, by doing the real first call. */
+async function tryKey(){
+  UID = null;
+  await authenticate();
+  return true;
+}
 async function submitGate(ev){
   if (ev) ev.preventDefault();
-  const inp = document.getElementById('gatePass');
-  const err = document.getElementById('gateErr');
-  const card = document.getElementById('gateCard');
-  const val = inp.value || '';
+  const {inp, err} = gateEls();
+  const val = (inp.value || '').trim();
   if (!val) return;
-  let hash = '';
-  try { hash = await sha256Hex(val); }
-  catch(e){ err.textContent = 'Secure hashing is unavailable in this browser.'; err.classList.add('show'); return; }
-  if (hash === GATE_HASH){
-    try { sessionStorage.setItem(GATE_KEY, GATE_HASH); } catch(e){}
+  err.classList.remove('show');
+  DASH_KEY = val;
+  try {
+    await tryKey();
+    try { sessionStorage.setItem(GATE_STORE, val); } catch(e){}
     unlockDashboard();
-  } else {
-    err.textContent = 'Incorrect password. Please try again.';
-    err.classList.add('show');
-    inp.value = ''; inp.focus();
-    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  } catch(e){
+    forgetKey();
+    gateFail(e && e.unauthorized
+      ? 'Incorrect password. Please try again.'
+      : 'Could not reach the dashboard service. Please try again.');
   }
 }
-function bootGate(){
+async function bootGate(){
   // Apply the saved theme first so the page behind the gate is already themed.
   let saved = 'light';
   try { saved = localStorage.getItem('pista_theme') || 'light'; } catch(e){}
   applyTheme(saved);
-  if (gateUnlocked()){ unlockDashboard(); return; }   // already unlocked this session
-  document.getElementById('gateForm').addEventListener('submit', submitGate);
-  document.getElementById('gatePass').focus();
+  const {form, inp} = gateEls();
+  form.addEventListener('submit', submitGate);
+  if (DASH_KEY){
+    // Remembered from earlier in this browser session - verify it still works.
+    try { await tryKey(); unlockDashboard(); return; }
+    catch(e){ forgetKey(); }
+  }
+  if (inp) inp.focus();
 }
 document.addEventListener('DOMContentLoaded', bootGate);
 </script>

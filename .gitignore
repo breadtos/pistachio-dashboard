@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------------------
+# Deny by default.
+#
+# This repo publishes exactly two things: the static dashboard page and the
+# Cloudflare Worker that proxies it to Odoo. The working folder it lives in
+# also holds operational scripts, audit dumps, logs and Odoo module source —
+# none of which belongs on GitHub Pages, and some of which has historically
+# carried credentials.
+#
+# So: ignore everything, then re-admit the published files by name. A new
+# script dropped in this folder is untracked unless someone deliberately
+# adds a rule for it.
+# ---------------------------------------------------------------------------
+*
+
+# --- the dashboard -------------------------------------------------------
+!.gitignore
+!README.md
+!index.html
+!v1.html
+!v2.html
+!site.webmanifest
+
+# --- icons / images ------------------------------------------------------
+!assets/
+!assets/**
+
+# --- the Cloudflare Worker (named files only) ----------------------------
+!worker/
+!worker/index.js
+!worker/test-worker.mjs
+!worker/package.json
+!worker/wrangler.toml
+
+# --- never, even if a rule above would re-admit them ---------------------
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+**/*.pfx
+**/id_rsa*
+**/node_modules/
+**/.wrangler/
+**/*credentials*
+**/*secret*

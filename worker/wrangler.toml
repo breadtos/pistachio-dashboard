@@ -1,0 +1,24 @@
+name = "pistachio-proxy"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+# No [vars] block on purpose.
+#
+# DASH_KEY, ODOO_URL, ODOO_DB, ODOO_USER and ODOO_PASS are Worker SECRETS, not
+# vars: anything in this file is committed to GitHub and readable in the
+# Cloudflare dashboard. Set them once, from this worker/ folder:
+#
+#   wrangler secret put DASH_KEY   ->  the dashboard key (User env PISTA_DASH_KEY)
+#   wrangler secret put ODOO_URL   ->  https://pistachios-swwets-pistachio-sweet.odoo.com
+#   wrangler secret put ODOO_DB    ->  pistachios-swwets-pistachio-sweet-production-35058874
+#   wrangler secret put ODOO_USER  ->  pistachiossweet@gmail.com
+#   wrangler secret put ODOO_PASS  ->  <API key from Preferences > Account Security>
+#
+# Then:  wrangler deploy
+#
+# ODOO_URL must be the odoo.com hostname. pistachiosweet.com does not serve
+# XML-RPC (it 307s into /en/xmlrpc/2/...), and www.pistachiosweet.com 301s to it.
+#
+# The ODOO_PASS credential currently belongs to uid 2, a full administrator.
+# The allowlist in index.js is the only thing that keeps this proxy read-only,
+# so review any change to it as you would a change to a password.
