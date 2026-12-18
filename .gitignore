@@ -20,6 +20,8 @@
 !v1.html
 !v2.html
 !site.webmanifest
+!verify-page.mjs
+!package.json
 
 # --- icons / images ------------------------------------------------------
 !assets/

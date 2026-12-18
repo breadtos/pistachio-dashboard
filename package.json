@@ -1,0 +1,14 @@
+{
+  "name": "pistachio-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node verify-page.mjs",
+    "verify:local": "node verify-page.mjs --local",
+    "test:worker": "node worker/test-worker.mjs"
+  },
+  "devDependencies": {
+    "eslint": "8.57.0",
+    "playwright-core": "1.49.1"
+  }
+}

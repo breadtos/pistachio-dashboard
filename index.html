@@ -941,8 +941,10 @@ async function driversData(from, to){
     });
   }
 
-  const out = Object.values(rows)
-    .filter(d => Math.abs(d.sales) > 0.0005 || Math.abs(d.repl) > 0.0005);
+  // Every driver is listed every day, activity or not: a missing row reads as
+  // "no driver" rather than "a driver who sold nothing", and the owner wants to
+  // see the zero.
+  const out = Object.values(rows);
 
   /* the Unassigned row */
   const un = {key:'un', driver:'Unassigned', till:'no employee on the order', branch:'',
@@ -964,9 +966,11 @@ async function driversData(from, to){
       b.repl += v.amount; b.replLines += v.lines || 0;
     });
   }
-  if (Math.abs(un.sales) > 0.0005 || Math.abs(un.repl) > 0.0005) out.push(un);
+  out.push(un);
 
-  return out.sort((a,b) => (b.sales - a.sales) || (b.repl - a.repl));
+  // drivers first, by takings; Unassigned always last so it reads as a residue
+  return out.sort((a,b) => (a.key === 'un') - (b.key === 'un')
+                        || (b.sales - a.sales) || (b.repl - a.repl));
 }
 
 async function wholesaleCustomers(from, to){
@@ -1524,8 +1528,11 @@ async function renderDrivers(seq){
   let h = '';
 
   if (!drivers.length){
-    commit(seq, '<div class="card"><div class="sh-empty">No driver activity in '
-      + esc(r.label) + (tillCfg() ? ' for ' + esc(tillLabel()) : '') + '.</div></div>');
+    // Reached only when no employee carries a DRIVER job title at all - which is
+    // a configuration fact, not a quiet day. A quiet day still lists everyone.
+    commit(seq, '<div class="card"><div class="sh-empty">No employee has a '
+      + 'driver job title, so there is nobody to report. Set one in Odoo under '
+      + 'Employees &rsaquo; Job Position.</div></div>');
     return;
   }
 
@@ -1545,7 +1552,7 @@ async function renderDrivers(seq){
      + '<div class="b">Sales</div><div class="b">Replaced</div></div>'
      + drivers.map(d =>
          '<div class="li" style="cursor:default">'
-         + '<div class="a">' + escd.driver
+         + '<div class="a">' + esc(d.driver)
          + '<small>' + esc(d.till) + '</small></div>'
          + '<div class="b tap" data-sales="' + d.key + '">' + f0(d.sales)
          + '<small>sales</small></div>'
@@ -1572,7 +1579,8 @@ async function renderDrivers(seq){
                     next:lvlPosOrders(p.name,
                       d.dom.concat([['partner_id','=',p.id]]),
                       d.driver + ' · ' + rr.label)}));
-      rows.push({label:'TOTAL', sub:f0(d.orders) + ' orders', amount:d.sales});
+      if (!rows.length) rows.push({label:'No orders in this period', sub:'', amount:0});
+      else rows.push({label:'TOTAL', sub:f0(d.orders) + ' orders', amount:d.sales});
       return {title:d.driver, sub:'Sales by grocery · ' + rr.label,
               total:d.sales, rows:rows};
     });
@@ -1582,7 +1590,7 @@ async function renderDrivers(seq){
      as a share of what it buys. */
   body.querySelectorAll('[data-repl]').forEach(el => el.onclick = () => {
     const d = drivers.find(x => String(x.key) === el.dataset.repl);
-    if (!d || !d.repl) return;
+    if (!d) return;
     pushSheet(async () => {
       const rr = rangeNow();
       const rows = partsOf(d).filter(p => Math.abs(p.repl) > 0.0005)

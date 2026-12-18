@@ -86,3 +86,38 @@ Everything else in the working folder is operational scripts and audit dumps and
 is **ignored by git on purpose** — `.gitignore` is deny-by-default, so a new file
 is untracked unless a rule is added for it. Those scripts read the Odoo key from
 `process.env.PISTA_ODOO_APIKEY`; none of them carries a credential.
+
+## Before every push: `npm run verify`
+
+```
+npm install                 # eslint + playwright-core, both dev-only
+$env:PISTA_DASH_KEY=[Environment]::GetEnvironmentVariable('PISTA_DASH_KEY','User')
+npm run verify              # the published page
+npm run verify:local        # this working tree, before you push it
+npm run test:worker         # 65 Worker gate tests, no network
+```
+
+`verify-page.mjs` does two passes:
+
+1. **Static** — every inline script is parsed, then eslint's `no-undef`,
+   `no-redeclare`, `no-dupe-keys` and friends run over it.
+2. **Rendered** — a real headless Chromium at 390×844 unlocks the gate with
+   `PISTA_DASH_KEY` and opens all five tabs on three dates: today, 12 Dec 2026
+   and 18 Nov 2026. It fails on any console error, any uncaught exception, any
+   failed request to Odoo or the Worker, any "Could not load" banner, and on the
+   Drivers tab it additionally asserts that every driver **and** the Unassigned
+   row are listed.
+
+It uses a Chromium already on the machine (Playwright's cache, or an installed
+Chrome) — nothing is downloaded. Set `PLAYWRIGHT_CHROMIUM` to override.
+
+When the page under test is not served from `https://breadtos.github.io`
+(`--local`, a preview URL), the script supplies that Origin and relaxes the CORS
+answer **for the test client only**. The deployed Worker is untouched, and the
+key still has to be right.
+
+**Why both passes.** A port once shipped `escd.driver` — a typo that ate the
+opening parenthesis of `esc(...)`. It is valid syntax, so `node --check` passed;
+the data layer was fine, because the bug was in the HTML builder; and it only
+threw on a day a driver had sales, so "today" looked healthy. Only rendering
+every tab on a day with data would have caught it — hence the three dates.
