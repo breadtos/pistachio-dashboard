@@ -74,17 +74,6 @@ a{color:inherit;text-decoration:none}
   background:none;color:inherit;cursor:pointer;font-family:inherit}
 .cust.on{background:#FFF9EE;color:var(--head2);border-color:#FFF9EE;font-weight:700}
 
-/* ---------- branch selector ---------- */
-/* Scrolls horizontally when the five chips do not fit; the side insets keep
-   the first and last chip clear of a rounded corner in landscape. */
-.br{background:var(--head2);display:flex;gap:6px;
-  padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
-  overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.br::-webkit-scrollbar{display:none}
-.br button{flex:none;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
-  border:1px solid rgba(255,249,238,.4);background:none;color:#FFF9EE;border-radius:999px;padding:5px 13px}
-.br button.on{background:#FFF9EE;color:var(--head2);border-color:#FFF9EE}
-
 /* ---------- body + cards ---------- */
 .body{padding:12px 12px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:10px}
@@ -260,7 +249,6 @@ a{color:inherit;text-decoration:none}
       <button id="themeBtn" class="themeBtn" type="button" aria-label="Switch theme">&#9790;</button>
       <div class="d" id="dctl"></div>
     </div>
-    <div class="br" id="br"></div>
   </div>
 
   <div class="pick" id="pick">
@@ -342,7 +330,6 @@ let DASH_KEY = null;
    a till instead (All branches / POS 1 / POS 2), read live from pos.config so a new
    till appears on its own. */
 let CFGS = null;                 // {configId: {name}}
-let TILLS = [];                  // [{key, label, cfg}] - 'all' first
 
 async function loadConfigs(){
   if (CFGS) return CFGS;
@@ -350,8 +337,6 @@ async function loadConfigs(){
     {limit:100, order:'name', context:{active_test:false}});
   CFGS = {};
   rows.forEach(r => { CFGS[r.id] = {name:r.name || ('POS ' + r.id)}; });
-  TILLS = [{key:'all', label:'All branches', cfg:null}].concat(
-    rows.map(r => ({key:'c' + r.id, label:r.name || ('POS ' + r.id), cfg:r.id})));
   return CFGS;
 }
 
@@ -389,21 +374,14 @@ async function loadDriverCfgs(){
   return DRIVER_CFGS;
 }
 
-function tillCfg(){ const t = TILLS.find(x => x.key === STATE.till); return t ? t.cfg : null; }
-function tillLabel(){ const t = TILLS.find(x => x.key === STATE.till); return t ? t.label : 'All branches'; }
-/** Config ids in scope: the selected till, or every till. */
-function cfgIds(){
-  const c = tillCfg();
-  if (c) return [c];
-  return Object.keys(CFGS || {}).map(Number);
-}
+/** Every till. There is no selector: one company, nothing to narrow to. */
+function cfgIds(){ return Object.keys(CFGS || {}).map(Number); }
 
 /* ---------- sales definition (shared by every tab) ---------- */
 const POS_STATES = ['paid','done','invoiced'];
 
 function posDom(f,t){
   const d = [['date_order','>=',odooDT(f)],['date_order','<',odooDT(t)],['state','in',POS_STATES]];
-  if (tillCfg()) d.push(['config_id','=',tillCfg()]);
   return d;
 }
 function invBase(f,t){
@@ -418,7 +396,6 @@ function whlDom(f,t){ return invBase(f,t); }
 function payDom(f,t){
   const d = [['pos_order_id.state','in',POS_STATES],
              ['payment_date','>=',odooDT(f)],['payment_date','<',odooDT(t)]];
-  if (tillCfg()) d.push(['pos_order_id.config_id','=',tillCfg()]);
   return d;
 }
 
@@ -490,7 +467,6 @@ function mLabel(y,m){ return new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',mon
 const T = bhTodayParts();
 const STATE = {
   tab: 'today',
-  till: 'all',
   day: bhMidnightUtcMs(T.y,T.m,T.d),
   mon: {y:T.y, m:T.m},
   range: null,                       // {from,to,label} when a custom range is active
@@ -521,10 +497,9 @@ async function channels(from, to){
   const shopLeg = dIds.length ? [['pos_order_id.employee_id','not in',dIds]] : [];
   const base = [['pos_order_id.state','in',POS_STATES],
                 ['payment_date','>=',odooDT(from)],['payment_date','<',odooDT(to)]];
-  const scope = tillCfg() ? [['pos_order_id.config_id','=',tillCfg()]] : [];
 
   const byLeg = leg => leg
-    ? readGroup('pos.payment', base.concat(scope, leg), ['amount'], ['payment_method_id'])
+    ? readGroup('pos.payment', base.concat(leg), ['amount'], ['payment_method_id'])
     : Promise.resolve([]);
 
   const [pShow, pDrv, whl] = await Promise.all([
@@ -580,7 +555,6 @@ async function payments(from, to){
 async function topProducts(from, to, limit){
   const dom = [['order_id.date_order','>=',odooDT(from)],['order_id.date_order','<',odooDT(to)],
                ['order_id.state','in',POS_STATES]];
-  if (tillCfg()) dom.push(['order_id.config_id','in',cfgIds()]);
   const raw = await readGroup('pos.order.line', dom, ['qty','price_subtotal_incl'], ['product_id'],
     {orderby:'price_subtotal_incl desc', limit:120});
   return raw.filter(r => r.product_id && !DEPOSIT.test(String(r.product_id[1])))
@@ -590,7 +564,6 @@ async function topProducts(from, to, limit){
 
 async function topCategories(from, to, limit){
   const dom = [['date','>=',odooDT(from)],['date','<',odooDT(to)],['state','in',POS_STATES]];
-  if (tillCfg()) dom.push(['config_id','in',cfgIds()]);
   const raw = await readGroup('report.pos.order', dom, ['price_total'], ['product_categ_id'],
     {orderby:'price_total desc', limit:40});
   return raw.filter(r => r.product_categ_id)
@@ -997,7 +970,6 @@ async function vanCustomers(from, to){
   await loadConfigs();
   const dom = [['date_order','>=',odooDT(from)], ['date_order','<',odooDT(to)],
                ['state','in',POS_STATES], ['partner_id','!=',false]];
-  if (tillCfg()) dom.push(['config_id','in',cfgIds()]);
   const rows = await readGroup('pos.order', dom, ['amount_total'], ['partner_id']);
   return rows.filter(r => r.partner_id && !AGGREGATOR_RE.test(r.partner_id[1] || ''))
     .map(r => ({id:r.partner_id[0], name:r.partner_id[1],
@@ -1275,7 +1247,7 @@ async function renderToday(seq){
   const max = Math.max.apply(null, days.map(d => d.v).concat([1]));
   let h = '';
 
-  h += '<div class="card tap" id="k-sales"><div class="lab">Sales '+(STATE.day===todayMs?'today':'on '+dShort(STATE.day))+' · '+esc(tillLabel())+'</div>'
+  h += '<div class="card tap" id="k-sales"><div class="lab">Sales '+(STATE.day===todayMs?'today':'on '+dShort(STATE.day))+'</div>'
      + '<div class="big">'+f0(sv.total)+'<small>'+CUR+'</small></div>'
      + '<div class="sub">Tills <b>'+f0(sv.pos)+'</b> · Wholesale <b>'+f0(sv.whl)+'</b>'
      + deltaHtml(sv.total, pv.total, 'vs same weekday last week')
@@ -1297,7 +1269,7 @@ async function renderToday(seq){
        + '<span class="t"><b style="width:'+Math.round(Math.abs(c.amount)/chMax*100)+'%;background:var('+c.color+')"></b></span>'
        + '<span class="v">'+f0(c.amount)+'</span><span class="chev">›</span></div>').join('')
      + '</div>'
-     + (tillCfg() ? '<div class="note">Invoices from before July 2026 sit on the HQ company and cannot be split by branch, so they are not counted in this view.</div>' : '');
+     ;
 
   h += '<div class="h"><span>How customers paid (tills)</span><a>'+f0(sv.pos)+' '+CUR+'</a></div><div class="card">'
      + (pm.length ? pm.map(p => '<div class="li" data-pm="'+p.key+'"><div class="a">'+esc(p.label)
@@ -1320,7 +1292,7 @@ async function renderToday(seq){
       {label:'Tills', sub:sv.posCount+' POS orders', amount:sv.pos, next:lvlPosOrders('Tills', [])},
       {label:'Wholesale', sub:sv.whlCount+' invoices and credit notes', amount:sv.whl, next:lvlInvoices('Wholesale', [])}
     ];
-    return {title:'Sales '+dLabel(STATE.day), sub:tillLabel(), total:sv.total, rows:rows};
+    return {title:'Sales '+dLabel(STATE.day), sub:'', total:sv.total, rows:rows};
   });
   document.getElementById('k-orders').onclick = () => pushSheet(lvlPosOrders('POS orders', []));
   const kp = document.getElementById('k-purch');
@@ -1372,7 +1344,7 @@ async function renderMonth(seq){
   const max = Math.max.apply(null, bars.map(b => b.v).concat([1]));
   let h = '';
 
-  h += '<div class="card tap" id="k-sales"><div class="lab">Sales in '+esc(r.label)+(isCurrent?' so far':'')+' · '+esc(tillLabel())+'</div>'
+  h += '<div class="card tap" id="k-sales"><div class="lab">Sales in '+esc(r.label)+(isCurrent?' so far':'')+'</div>'
      + '<div class="big">'+f0(sv.total)+'<small>'+CUR+'</small></div>'
      + '<div class="sub">Tills <b>'+f0(sv.pos)+'</b> · Wholesale <b>'+f0(sv.whl)+'</b>'
      + deltaHtml(sv.total, pv.total, isCurrent ? 'vs first '+cmpSpan+' days of the previous period' : 'vs previous period')
@@ -1413,7 +1385,7 @@ async function renderMonth(seq){
          + '<span class="v">'+f0(c.amount)+'</span>'
          + '<span class="pc '+cls+'">'+ar+Math.abs(d).toFixed(0)+'%</span></div>'; }).join('')
      + '</div>'
-     + (tillCfg() ? '<div class="note">Invoices from before July 2026 sit on the HQ company and cannot be split by branch, so they are not counted in this view.</div>' : '');
+     ;
 
   h += '<div class="h"><span>Top wholesale customers</span><a>net sales · returns</a></div><div class="card">'
      + (cust.length ? cust.map(c => '<div class="li" data-cust="'+c.id+'"><div class="a">'+esc(c.name)
@@ -1463,7 +1435,7 @@ async function renderMonth(seq){
       {label:'Tills', sub:sv.posCount+' POS orders', amount:sv.pos, next:lvlPosOrders('Tills', [])},
       {label:'Wholesale', sub:sv.whlCount+' invoices and credit notes', amount:sv.whl, next:lvlInvoices('Wholesale', [])}
     ];
-    return {title:'Sales · '+r.label, sub:tillLabel(), total:sv.total, rows:rows};
+    return {title:'Sales · '+r.label, sub:'', total:sv.total, rows:rows};
   });
   document.getElementById('k-orders').onclick = () => pushSheet(lvlPosOrders('POS orders', []));
   document.getElementById('k-best').onclick = () => { STATE.day = best.ms; STATE.range = null; STATE.tab = 'today'; paint(); };
@@ -1538,7 +1510,7 @@ async function renderDrivers(seq){
 
   const tot = drivers.reduce((s,d) => s + d.sales, 0);
   const totR = drivers.reduce((s,d) => s + d.repl, 0);
-  h += '<div class="card"><div class="lab">Driver sales · ' + esc(r.label) + ' · ' + esc(tillLabel()) + '</div>'
+  h += '<div class="card"><div class="lab">Driver sales · ' + esc(r.label) + '</div>'
      + '<div class="big">' + f0(tot) + '<small>' + CUR + '</small></div>'
      + '<div class="sub">' + drivers.length + ' driver' + (drivers.length === 1 ? '' : 's')
      + ' active · replacements <b>' + f3(totR) + '</b>'
@@ -1648,7 +1620,7 @@ async function renderCustomers(seq){
   let h = '';
 
   h += '<div class="card"><div class="lab">Wholesale on credit · ' + esc(r.label)
-     + ' · ' + esc(tillLabel()) + '</div>'
+     + '</div>'
      + '<div class="big">' + f0(T.net) + '<small>' + CUR + '</small></div>'
      + '<div class="sub">Invoices <b>' + f3(T.inv) + '</b> · Credit notes <b>' + f3(T.cn)
      + '</b> · ' + whole.length + ' customer' + (whole.length === 1 ? '' : 's')
@@ -1717,7 +1689,7 @@ async function renderMoney(seq){
   const rTot = Math.max(rc.total, 0.001), pTot = Math.max(pa.total, 0.001);
   let h = '';
 
-  h += '<div class="card tap" id="m-recv"><div class="lab">Customers owe you · '+esc(tillLabel())+'</div>'
+  h += '<div class="card tap" id="m-recv"><div class="lab">Customers owe you</div>'
      + '<div class="big">'+f0(rc.total)+'<small>'+CUR+'</small></div>'
      + '<div class="age">'
      + '<i style="width:'+(rc.b1/rTot*100)+'%;background:#9DB89F"></i>'
@@ -1814,18 +1786,7 @@ async function renderMoney(seq){
   });
 }
 
-/* ======================= HEADER / TILLS / NAV / PAINT ======================= */
-function paintTills(){
-  const b = document.getElementById('br');
-  if (!TILLS.length){ b.innerHTML = ''; return; }   // before the first load
-  b.innerHTML = TILLS.map(x =>
-    '<button data-br="'+x.key+'" class="'+(x.key===STATE.till?'on':'')+'">'+esc(x.label)+'</button>').join('');
-  b.querySelectorAll('[data-br]').forEach(el => el.onclick = () => {
-    if (STATE.till === el.dataset.br) return;
-    STATE.till = el.dataset.br;
-    closeSheet(); paint();
-  });
-}
+/* ======================= HEADER / NAV / PAINT ======================= */
 function paintHeader(){
   const d = document.getElementById('dctl');
   if (STATE.range){
@@ -1846,7 +1807,6 @@ function paintHeader(){
   if (cu) cu.onclick = () => togglePicker();
   document.querySelectorAll('.nav button').forEach(b =>
     b.classList.toggle('on', b.dataset.tab === STATE.tab));
-  paintTills();
 }
 function step(dir){
   if (STATE.range){
