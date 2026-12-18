@@ -326,9 +326,9 @@ function savedTheme(){
 let DASH_KEY = null;
 
 /* ---------- tills ----------
-   Pistachio is a single company, so there is no branch axis. The selector picks
-   a till instead (All branches / POS 1 / POS 2), read live from pos.config so a new
-   till appears on its own. */
+   Pistachio is a single company with no branch axis and no selector: every view
+   shows everything. Till names are still read from pos.config, because internal
+   scrap is reported per till, and a new till appears there on its own. */
 let CFGS = null;                 // {configId: {name}}
 
 async function loadConfigs(){
