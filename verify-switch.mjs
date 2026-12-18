@@ -79,7 +79,9 @@ async function openSwitcher(where) {
   check(imgs.length === 2, where + ': both logos are shown (' + imgs.join(', ') + ')');
   const href = await page.$eval('#cs a.cs-i', a => a.getAttribute('href')).catch(() => '');
   check(/#tab=/.test(href), where + ': the link carries the current view (' + href.split('#')[1] + ')');
-  check(!/key|dash/i.test(href), where + ': the link carries NO key');
+  // "dash" appears in "breadtoast-dashboard", so test for the real secrets
+  const leak = [PS_KEY, BT_KEY].filter(Boolean).some(k => href.includes(k));
+  check(!leak && !/[?&#](key|dash_key|token)=/i.test(href), where + ': the link carries NO key');
   return href;
 }
 
@@ -131,6 +133,10 @@ check(names.includes('pista_dash_key'), 'PS: key stored under pista_dash_key (' 
 await page.evaluate(() => localStorage.setItem('pista_dash_key', 'definitely-not-the-key'));
 await page.goto(PS_URL, { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('#gatePass', { timeout: 30000 }).catch(() => {});
+// the gate markup is present from the start; the rejection only lands once the
+// Worker has answered 401, so wait for the stored value to actually go
+await page.waitForFunction(() => localStorage.getItem('pista_dash_key') === null,
+  { timeout: 20000 }).catch(() => {});
 check(await gateShowing(), 'PS: a rejected key re-prompts');
 const leftover = await page.evaluate(() => localStorage.getItem('pista_dash_key'));
 check(leftover === null, 'PS: the rejected key was cleared from storage');
