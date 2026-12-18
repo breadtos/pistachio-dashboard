@@ -2,31 +2,68 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#8A6F4D">
+<meta name="theme-color" content="#1B4332" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12281E" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Pistachio Sweets — Dashboard</title>
+<link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Pistachio Sweets">
+<!-- "default", not "black-translucent": translucent makes iOS draw the page
+     *behind* the status bar, which is what pushed the till chips under the
+     notch on a home-screen install. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
-  --bg:#EFE6D6;--card:#FBF7EE;--ink:#2B2218;--mut:#7D6F5C;--line:#E0D4BF;
-  --head:#8A6F4D;--head2:#77603F;--acc:#6B5334;--soft:#E6DAC4;
+  /* Pistachio Sweets palette, carried over from v1.html - this brand's own
+     colours, and the only place a light/dark pair existed. */
+  --bg:#F6F7F5;--card:#FFFFFF;--ink:#1A1F1B;--mut:#5F6B63;--line:#E3E7E2;
+  --head:#1B4332;--head2:#1B4332;--acc:#2E7D4F;--soft:#D8F3DC;
   /* channel colours: bound to the entity, never reassigned */
-  --pos:#2E7D4F;--b2b:#2F6FB3;--tal:#F26A1B;--web:#7A5BC7;--kee:#E5A800;--jah:#D8232A;--ahl:#475569;
+  --shop:#2E7D4F;--drv:#1F7A8C;--whl:#2F6FB3;--tal:#F26A1B;--jah:#D8232A;--kee:#E5A800;
+  --on-kee:#1A1F1B;        /* Keeta yellow is <3:1 on white -> dark text only */
   /* status: always with an icon or text label, never colour alone */
-  --good:#1A7F37;--warn:#9A6A12;--bad:#B3261E;
+  --good:#1A7F37;--warn:#B7791F;--bad:#C62828;
+}
+html[data-theme="dark"]{
+  --bg:#121714;--card:#1B211D;--ink:#E7ECE8;--mut:#9AA8A0;--line:#2B332E;
+  --head:#12281E;--head2:#12281E;--acc:#4FA873;--soft:#22432F;
+  /* same hues, stepped for a dark surface */
+  --shop:#4FA873;--drv:#49A6BA;--whl:#5B93D6;--tal:#FF8A42;--jah:#F0565D;--kee:#F0BE2E;
+  --on-kee:#121714;
+  --good:#3FB95C;--warn:#D9A13B;--bad:#F0565D;
 }
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:'IBM Plex Sans',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
   font-variant-numeric:tabular-nums;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
-.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:78px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;
+  padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 a{color:inherit;text-decoration:none}
 
 /* ---------- header ---------- */
-.top{position:sticky;top:0;z-index:40;background:var(--head);color:#FFF9EE;
-  padding:14px 16px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+/* Header and branch chips stick together as ONE block. They used to stick
+   separately, with the chips pinned at a hard-coded top:52px that assumed the
+   header's height - so the moment the notch inset made the header taller, the
+   chips slid underneath it and could not be tapped. One wrapper means no
+   magic number to keep in step. */
+.stickytop{position:sticky;top:0;z-index:40}
+.top{background:var(--head);color:#FFF9EE;
+  padding:calc(14px + env(safe-area-inset-top)) 16px 12px;
+  padding-left:calc(16px + env(safe-area-inset-left));
+  padding-right:calc(16px + env(safe-area-inset-right));
+  display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top .brand{display:flex;align-items:center;gap:9px;min-width:0}
+/* The logo's own background is white, so on the brown header it sits in a
+   cream chip rather than being keyed out - removing the white would leave
+   fringes on the antialiased edges and eat any white inside the artwork. */
+.top .brand img{width:32px;height:32px;flex:none;border-radius:8px;background:#FBF7EE;
+  padding:2px;object-fit:contain;display:block}
 .top b{font-size:17px;font-weight:700;letter-spacing:.2px}
 .top .d{font-size:12.5px;display:flex;gap:8px;align-items:center;white-space:nowrap}
 .top .ar{border:1px solid rgba(255,249,238,.45);border-radius:8px;width:28px;height:28px;
@@ -36,6 +73,17 @@ a{color:inherit;text-decoration:none}
 .cust{border:1px solid rgba(255,249,238,.45);border-radius:8px;padding:4px 9px;font-size:11.5px;
   background:none;color:inherit;cursor:pointer;font-family:inherit}
 .cust.on{background:#FFF9EE;color:var(--head2);border-color:#FFF9EE;font-weight:700}
+
+/* ---------- branch selector ---------- */
+/* Scrolls horizontally when the five chips do not fit; the side insets keep
+   the first and last chip clear of a rounded corner in landscape. */
+.br{background:var(--head2);display:flex;gap:6px;
+  padding:8px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));
+  overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.br::-webkit-scrollbar{display:none}
+.br button{flex:none;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  border:1px solid rgba(255,249,238,.4);background:none;color:#FFF9EE;border-radius:999px;padding:5px 13px}
+.br button.on{background:#FFF9EE;color:var(--head2);border-color:#FFF9EE}
 
 /* ---------- body + cards ---------- */
 .body{padding:12px 12px 0}
@@ -50,7 +98,12 @@ a{color:inherit;text-decoration:none}
 .delta span{color:var(--mut);font-weight:400}
 .tap{cursor:pointer}
 .tap:active{filter:brightness(.98)}
+.note{font-size:11px;color:var(--mut);padding:2px 3px 9px;line-height:1.45}
 
+.themeBtn{margin-left:auto;margin-right:8px;width:32px;height:32px;flex:0 0 auto;
+  border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);
+  font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.themeBtn:active{transform:scale(.94)}
 /* ---------- bars ---------- */
 .bars{display:flex;align-items:flex-end;gap:6px;height:56px;margin-top:16px}
 .bars i{flex:1;background:var(--soft);border-radius:4px 4px 0 0;display:block;position:relative;min-height:2px;cursor:pointer}
@@ -92,17 +145,14 @@ a{color:inherit;text-decoration:none}
 .li .a small{display:block;color:var(--mut);font-weight:400;font-size:11px}
 .li .q{color:var(--mut);font-size:11.5px;width:42px;text-align:right;flex:none}
 .li .b{font-weight:600;width:72px;text-align:right;flex:none}
+/* column headings, and the little word under each figure that says what it is */
+.lih{border-bottom:1px solid var(--line);padding-bottom:6px;cursor:default}
+.lih .a,.lih .b,.lih .q{font-size:10px;font-weight:700;color:var(--mut);letter-spacing:.3px;text-transform:uppercase}
+.li .b small,.li .q small{display:block;font-size:9px;color:var(--mut);font-weight:400;
+  letter-spacing:.2px;text-transform:none;margin-top:1px}
 .tag{font-size:10px;font-weight:600;border-radius:5px;padding:1px 6px;background:#F3E3C2;color:var(--warn);margin-left:6px;white-space:nowrap}
 .tag.r{background:#F4D9D6;color:var(--bad)}
 .tag.g{background:#DCEFE0;color:var(--good)}
-
-/* ---------- alerts ---------- */
-.al{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
-.al:last-child{border:0;padding-bottom:0}.al:first-child{padding-top:0}
-.al .ic{width:22px;height:22px;border-radius:7px;background:#F3E3C2;color:var(--warn);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
-.al .ic.r{background:#F4D9D6;color:var(--bad)}
-.al .tx{flex:1;font-size:12.5px;font-weight:500;line-height:1.45}
-.al .tx small{display:block;color:var(--mut);font-weight:400;font-size:11px}
 
 /* ---------- ageing ---------- */
 .age{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:11px;gap:2px}
@@ -114,7 +164,7 @@ a{color:inherit;text-decoration:none}
 /* ---------- bottom nav ---------- */
 .nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:var(--card);border-top:1px solid var(--line);
   display:flex;padding:9px 0 max(13px,env(safe-area-inset-bottom));max-width:480px;margin:0 auto}
-.nav button{flex:1;text-align:center;font-size:11.5px;color:var(--mut);font-weight:500;background:none;border:0;
+.nav button{flex:1;text-align:center;font-size:10.5px;color:var(--mut);font-weight:500;background:none;border:0;
   font-family:inherit;cursor:pointer;padding:2px 0}
 .nav button b{display:block;font-size:16px;margin-bottom:1px;font-weight:400}
 .nav button.on{color:var(--acc);font-weight:700}
@@ -157,23 +207,27 @@ a{color:inherit;text-decoration:none}
   body{background:#D9CFBD}
   .app{background:var(--bg);min-height:100vh;box-shadow:0 0 40px rgba(43,34,24,.18)}
 }
+</style>
 
 <!-- ===================== PASSWORD GATE ===================== -->
 <style>
-  .gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;
-        background:linear-gradient(135deg,var(--head2) 0%,#2D6A4F 55%,#40916C 100%);}
+  .gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;
+        padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
+                calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+        background:linear-gradient(135deg,var(--head2) 0%,#8A6F4D 55%,#B08C5F 100%);}
   .gate-card{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:34px 28px;text-align:center;
              box-shadow:0 18px 50px rgba(0,0,0,.32);}
-  .gate-lock{width:66px;height:66px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;
-             justify-content:center;font-size:30px;background:#D8F3DC;}
+  /* The source logo is 441x396, so a 96px box is well above 2x on a phone and
+     stays crisp; object-fit keeps its proportions rather than squashing it. */
+  .gate-logo{width:96px;height:96px;margin:0 auto 14px;display:block;object-fit:contain;}
   .gate-title{margin:0;font-size:1.4rem;font-weight:800;color:var(--head2);letter-spacing:.2px;}
-  .gate-sub{margin:5px 0 22px;font-size:.78rem;font-weight:700;color:#40916C;text-transform:uppercase;letter-spacing:1.6px;}
-  .gate-input{width:100%;padding:13px 15px;border:2px solid #d7e3dc;border-radius:10px;font-size:1rem;
-              outline:none;background:#fff;color:#1d2b26;transition:border-color .15s;}
-  .gate-input:focus{border-color:#40916C;}
+  .gate-sub{margin:5px 0 22px;font-size:.78rem;font-weight:700;color:#8A6F4D;text-transform:uppercase;letter-spacing:1.6px;}
+  .gate-input{width:100%;padding:13px 15px;border:2px solid #e3dccf;border-radius:10px;font-size:1rem;
+              outline:none;background:#fff;color:#2B2218;transition:border-color .15s;}
+  .gate-input:focus{border-color:#8A6F4D;}
   .gate-btn{width:100%;margin-top:12px;padding:13px;border:none;border-radius:10px;cursor:pointer;background:var(--head2);
             color:#fff;font-size:.98rem;font-weight:700;letter-spacing:.3px;transition:background .15s;}
-  .gate-btn:hover{background:#40916C;}
+  .gate-btn:hover{background:#8A6F4D;}
   .gate-err{min-height:20px;margin-top:12px;color:#c0392b;font-size:.85rem;font-weight:600;opacity:0;transition:opacity .15s;}
   .gate-err.show{opacity:1;}
   @keyframes gateShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
@@ -184,7 +238,7 @@ a{color:inherit;text-decoration:none}
 
 <div id="gate" class="gate">
   <div class="gate-card" id="gateCard">
-    <div class="gate-lock" aria-hidden="true">🔒</div>
+    <img class="gate-logo" src="assets/logo.png" alt="Pistachio Sweets" width="96" height="96" decoding="async">
     <h1 class="gate-title">Pistachio Sweets</h1>
     <div class="gate-sub">Live Dashboard</div>
     <form id="gateForm" autocomplete="off">
@@ -197,9 +251,16 @@ a{color:inherit;text-decoration:none}
 </div>
 
 <div class="app" id="app" style="display:none">
-  <div class="top">
-    <b>Pistachio Sweets</b>
-    <div class="d" id="dctl"></div>
+  <div class="stickytop">
+    <div class="top">
+      <span class="brand">
+        <img src="assets/logo.png" alt="" width="32" height="32" decoding="async">
+        <b>Pistachio Sweets</b>
+      </span>
+      <button id="themeBtn" class="themeBtn" type="button" aria-label="Switch theme">&#9790;</button>
+      <div class="d" id="dctl"></div>
+    </div>
+    <div class="br" id="br"></div>
   </div>
 
   <div class="pick" id="pick">
@@ -219,6 +280,8 @@ a{color:inherit;text-decoration:none}
 
   <div class="nav">
     <button data-tab="today" class="on"><b>◉</b>Today</button>
+    <button data-tab="drivers"><b>⇢</b>Drivers</button>
+    <button data-tab="customers"><b>◫</b>Customers</button>
     <button data-tab="month"><b>▤</b>Month</button>
     <button data-tab="money"><b>⇄</b>Money</button>
   </div>
@@ -228,18 +291,15 @@ a{color:inherit;text-decoration:none}
 <div class="sheet" id="sheet"></div>
 
 <script>
-/* ========================================================================
-   PISTACHIO SWEETS - MOBILE DASHBOARD v2
-   Phone-first. Three tabs (Today / Month / Money) + a custom date range.
-   Sales = POS orders + non-POS posted customer invoices net of refunds,
-   the same definition the Odoo tiles use.
-   ======================================================================== */
+/* Sales are POS orders plus non-POS customer invoices, net of refunds - the
+   same definition the Odoo tiles use. Pistachio is a single company, so there
+   is no branch or pre-July split to carry. */
 const CFG = {
   base:  'https://pistachios-swwets-pistachio-sweet.odoo.com',
   proxy: 'https://pistachio-proxy.almarzooqh.workers.dev',
   // Credentials are substituted by the Cloudflare Worker from its own secrets,
   // so this file is safe to publish on GitHub Pages.
-  db:    'pistachios-swwets-pistachio-sweet-production-35058874',
+  db:    '__ODOO_DB__',
   user:  '__ODOO_USER__',
   pass:  '__ODOO_PASS__'
 };
@@ -249,52 +309,157 @@ const TZ_OFFSET_MIN = 180;
 const CUR = 'BHD';
 const REFRESH_MS = 5 * 60 * 1000;
 const DAY = 86400000;
-// dayLabel()/monthLabel() in the shared helpers reproduce Odoo's read_group labels
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let UID = null, refreshTimer = null;
-// The dashboard key. Sent as X-Dash-Key on every call and checked by the
+
+/* ---------- theme ----------
+   Pistachio ships a light and a dark palette; the choice is remembered per
+   browser under 'pista_theme'. Every colour is a CSS custom property, so the
+   toggle only has to flip one attribute on <html>. */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  const b = document.getElementById('themeBtn');
+  if (b){
+    b.textContent = t === 'dark' ? '\u2600' : '\u263E';
+    b.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+  try { localStorage.setItem('pista_theme', t); } catch(e){}
+}
+function toggleTheme(){
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(cur);
+  paint();                      // redraw so bar colours match the new surface
+}
+function savedTheme(){
+  try { return localStorage.getItem('pista_theme') || 'light'; } catch(e){ return 'light'; }
+}
+// The dashboard password. Sent as X-Dash-Key on every call and checked by the
 // Worker; nothing derived from it is stored in this file.
 let DASH_KEY = null;
 
+/* ---------- tills ----------
+   Pistachio is a single company, so there is no branch axis. The selector picks
+   a till instead (All tills / POS 1 / POS 2), read live from pos.config so a new
+   till appears on its own. */
+let CFGS = null;                 // {configId: {name}}
+let TILLS = [];                  // [{key, label, cfg}] - 'all' first
+
+async function loadConfigs(){
+  if (CFGS) return CFGS;
+  const rows = await searchRead('pos.config', [], ['name'],
+    {limit:100, order:'name', context:{active_test:false}});
+  CFGS = {};
+  rows.forEach(r => { CFGS[r.id] = {name:r.name || ('POS ' + r.id)}; });
+  TILLS = [{key:'all', label:'All tills', cfg:null}].concat(
+    rows.map(r => ({key:'c' + r.id, label:r.name || ('POS ' + r.id), cfg:r.id})));
+  return CFGS;
+}
+
+/* ---------- drivers ----------
+   A driver is an EMPLOYEE whose job title says so, not a till whose name does.
+   Pistachio's tills are "POS 1" and "POS 2", so Bread Toast's name test would
+   match nothing; the driver is carried on pos.order.employee_id and on the
+   replacement records. active_test is off so a driver who has left still shows
+   against the period when they were working. */
+const DRIVER_RE = /driver/i;
+let DRIVERS = null;              // [{id, name, job}]
+let DRIVER_CFGS = null;          // config ids a driver has ever sold from
+
+async function loadDrivers(){
+  if (DRIVERS) return DRIVERS;
+  const rows = await searchRead('hr.employee', [], ['name','job_title'],
+    {limit:500, context:{active_test:false}});
+  DRIVERS = rows.filter(r => DRIVER_RE.test(r.job_title || ''))
+                .map(r => ({id:r.id, name:r.name || '(unnamed)', job:r.job_title || ''}));
+  return DRIVERS;
+}
+function driverIds(){ return (DRIVERS || []).map(d => d.id); }
+
+/** Tills a driver has ever worked. Used only to decide which orders with no
+    employee belong on the Drivers tab as "Unassigned" - so a quiet day does
+    not make those orders disappear. */
+async function loadDriverCfgs(){
+  if (DRIVER_CFGS) return DRIVER_CFGS;
+  await loadDrivers();
+  const ids = driverIds();
+  if (!ids.length){ DRIVER_CFGS = []; return DRIVER_CFGS; }
+  const rows = await readGroup('pos.order',
+    [['employee_id','in',ids], ['state','in',POS_STATES]], ['id'], ['config_id']);
+  DRIVER_CFGS = rows.map(r => r.config_id ? r.config_id[0] : 0).filter(Boolean);
+  return DRIVER_CFGS;
+}
+
+function tillCfg(){ const t = TILLS.find(x => x.key === STATE.till); return t ? t.cfg : null; }
+function tillLabel(){ const t = TILLS.find(x => x.key === STATE.till); return t ? t.label : 'All tills'; }
+/** Config ids in scope: the selected till, or every till. */
+function cfgIds(){
+  const c = tillCfg();
+  if (c) return [c];
+  return Object.keys(CFGS || {}).map(Number);
+}
+
 /* ---------- sales definition (shared by every tab) ---------- */
 const POS_STATES = ['paid','done','invoiced'];
-const posDom = (f,t) => [['date_order','>=',odooDT(f)],['date_order','<',odooDT(t)],['state','in',POS_STATES]];
-const b2bDom = (f,t) => [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
-                         ['pos_order_ids','=',false],['invoice_date','>=',bhDateString(f)],['invoice_date','<=',bhDateString(t-DAY)]];
-const payDom = (f,t) => [['pos_order_id.state','in',POS_STATES],['payment_date','>=',odooDT(f)],['payment_date','<',odooDT(t)]];
+
+function posDom(f,t){
+  const d = [['date_order','>=',odooDT(f)],['date_order','<',odooDT(t)],['state','in',POS_STATES]];
+  if (tillCfg()) d.push(['config_id','=',tillCfg()]);
+  return d;
+}
+function invBase(f,t){
+  return [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
+          ['pos_order_ids','=',false],
+          ['invoice_date','>=',bhDateString(f)],['invoice_date','<=',bhDateString(t-DAY)]];
+}
+/** Wholesale: every non-POS customer invoice. Single company, so no split.
+    A till selection does not apply - an invoice has no till. */
+function whlDom(f,t){ return invBase(f,t); }
+
+function payDom(f,t){
+  const d = [['pos_order_id.state','in',POS_STATES],
+             ['payment_date','>=',odooDT(f)],['payment_date','<',odooDT(t)]];
+  if (tillCfg()) d.push(['pos_order_id.config_id','=',tillCfg()]);
+  return d;
+}
 
 /* ---------- channels: each entity keeps its own colour everywhere ---------- */
 const CH_META = {
-  b2b: {label:'Branches & wholesale', color:'--b2b', unit:'invoices'},
-  pos: {label:'Shop walk-in',         color:'--pos', unit:'orders'},
-  tal: {label:'Talabat',              color:'--tal', unit:'orders'},
-  kee: {label:'Keeta',                color:'--kee', unit:'orders'},
-  jah: {label:'Jahez',                color:'--jah', unit:'orders'},
-  ahl: {label:'Ahlan',                color:'--ahl', unit:'orders'}
+  shop: {label:'Counter',        color:'--shop', unit:'orders'},
+  drv:  {label:'Driver',         color:'--drv',  unit:'orders'},
+  tal:  {label:'Talabat',        color:'--tal',  unit:'orders'},
+  jah:  {label:'Jahez',          color:'--jah',  unit:'orders'},
+  kee:  {label:'Keeta',          color:'--kee',  unit:'orders'},
+  whl:  {label:'Wholesale',      color:'--whl',  unit:'invoices'}
 };
-const CH_ORDER = ['pos','b2b','tal','kee','jah','ahl'];   // fixed slot order
-let PM = null;    // pos.payment.method cache -> {id:{name,group,channel}}
+const CH_ORDER = ['shop','drv','tal','jah','kee','whl'];
+const AGG = {tal:'tal', jah:'jah', kee:'kee'};
+let PM = null;    // pos.payment.method cache -> {id:{name, group, channel}}
 
 async function loadPaymentMethods(){
   if (PM) return PM;
-  const rows = await searchRead('pos.payment.method', [], ['name','is_cash_count'], {limit:60, context:{active_test:false}});
+  // Pistachio Sweets has one set of methods per company, so names repeat ("Card
+  // Machine" exists four times). The name decides the CHANNEL; the branch comes
+  // from the till's config, never from the method.
+  const rows = await searchRead('pos.payment.method', [], ['name','is_cash_count','company_id'],
+    {limit:200, context:{active_test:false}});
   PM = {};
   rows.forEach(r => {
     const nm = String(r.name||''), up = nm.toUpperCase();
-    let channel = 'pos', group = 'other';
-    if (up.indexOf('TALABAT') >= 0)      { channel='tal'; group='apps'; }
-    else if (up.indexOf('KEETA') >= 0)   { channel='kee'; group='apps'; }
-    else if (up.indexOf('JAHEZ') >= 0)   { channel='jah'; group='apps'; }
-    else if (up.indexOf('AHLAN') >= 0)   { channel='ahl'; group='apps'; }
-    else if (up.indexOf('YJEEK') >= 0)   { channel='ahl'; group='apps'; }
-    else if (r.is_cash_count)            { group='cash'; }
-    else if (up.indexOf('BENEFIT') >= 0) { group='benefit'; }
-    else if (up.indexOf('CARD') >= 0)    { group='card'; }
-    else if (up.indexOf('CUSTOMER') >= 0){ group='account'; }
-    PM[r.id] = {name:nm, channel:channel, group:group};
+    let channel = null, group = 'other';
+    if (up.indexOf('TALABAT') >= 0)       { channel='tal'; group='apps'; }
+    else if (up.indexOf('JAHEZ') >= 0)    { channel='jah'; group='apps'; }
+    else if (up.indexOf('KEETA') >= 0)    { channel='kee'; group='apps'; }
+    else if (r.is_cash_count)             { group='cash'; }
+    else if (up.indexOf('BENEFIT') >= 0)  { group='benefit'; }
+    else if (up.indexOf('CARD') >= 0)     { group='card'; }
+    else if (up.indexOf('BANK') >= 0)     { group='bank'; }
+    PM[r.id] = {name:nm, channel:channel, group:group,
+                co:r.company_id ? r.company_id[0] : 0};
   });
   return PM;
 }
+const aggIds = ch => Object.keys(PM).filter(id => PM[id].channel === ch).map(Number);
+const groupIds = g => Object.keys(PM).filter(id => PM[id].group === g).map(Number);
 
 /* ---------- formatting ---------- */
 const f0  = v => (Math.round(Number(v)||0)).toLocaleString('en-US');
@@ -318,12 +483,14 @@ function deltaHtml(cur, prev, note){
 function wd(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short'}).format(new Date(ms)); }
 function dLabel(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',day:'numeric',month:'short'}).format(new Date(ms)); }
 function dShort(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,day:'numeric',month:'short'}).format(new Date(ms)); }
+function dFull(ms){ return new Intl.DateTimeFormat('en-GB',{timeZone:TZ,day:'numeric',month:'short',year:'numeric'}).format(new Date(ms)); }
 function mLabel(y,m){ return new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(Date.UTC(y,m-1,1))); }
 
 /* ---------- state ---------- */
 const T = bhTodayParts();
 const STATE = {
   tab: 'today',
+  till: 'all',
   day: bhMidnightUtcMs(T.y,T.m,T.d),
   mon: {y:T.y, m:T.m},
   range: null,                       // {from,to,label} when a custom range is active
@@ -333,74 +500,107 @@ const todayMs = bhMidnightUtcMs(T.y,T.m,T.d);
 
 /* ======================= DATA ======================= */
 async function sales(from, to){
-  const [p,b] = await Promise.all([
+  const tasks = [
     readGroup('pos.order', posDom(from,to), ['amount_total'], []),
-    readGroup('account.move', b2bDom(from,to), ['amount_total_signed'], [])
-  ]);
+    readGroup('account.move', whlDom(from,to), ['amount_total_signed'], [])
+  ];
+  const res = await Promise.all(tasks);
   const g = a => (a && a[0] ? a[0] : {});
-  const pos = g(p).amount_total || 0, b2b = g(b).amount_total_signed || 0;
-  return {pos:pos, b2b:b2b, total:pos+b2b, posCount:g(p).__count||0, b2bCount:g(b).__count||0};
+  const pos = g(res[0]).amount_total || 0;
+  const whl = g(res[1]).amount_total_signed || 0;
+  return {pos:pos, whl:whl, b2b:whl, total:pos+whl,
+          posCount:g(res[0]).__count||0, whlCount:g(res[1]).__count||0};
 }
 
 async function channels(from, to){
-  await loadPaymentMethods();
-  const [pays, inv] = await Promise.all([
-    searchRead('pos.payment', payDom(from,to), ['payment_method_id','amount','pos_order_id'], {limit:40000}),
-    readGroup('account.move', b2bDom(from,to), ['amount_total_signed'], [])
+  await Promise.all([loadPaymentMethods(), loadConfigs(), loadDrivers()]);
+  const dIds = driverIds();
+  // Pistachio has no "driver till": POS 2 serves walk-ins and the van alike,
+  // so the split is by the employee on the order, not by the till's name.
+  const drvLeg  = dIds.length ? [['pos_order_id.employee_id','in',dIds]] : null;
+  const shopLeg = dIds.length ? [['pos_order_id.employee_id','not in',dIds]] : [];
+  const base = [['pos_order_id.state','in',POS_STATES],
+                ['payment_date','>=',odooDT(from)],['payment_date','<',odooDT(to)]];
+  const scope = tillCfg() ? [['pos_order_id.config_id','=',tillCfg()]] : [];
+
+  const byLeg = leg => leg
+    ? readGroup('pos.payment', base.concat(scope, leg), ['amount'], ['payment_method_id'])
+    : Promise.resolve([]);
+
+  const [pShow, pDrv, whl] = await Promise.all([
+    byLeg(shopLeg), byLeg(drvLeg),
+    readGroup('account.move', whlDom(from,to), ['amount_total_signed'], [])
   ]);
-  const acc = {}; CH_ORDER.forEach(k => acc[k] = {amount:0, ids:{}});
-  pays.forEach(p => {
-    const m = PM[p.payment_method_id ? p.payment_method_id[0] : 0];
-    const k = m ? m.channel : 'pos';
-    acc[k].amount += p.amount || 0;
-    if (p.pos_order_id) acc[k].ids[p.pos_order_id[0]] = 1;
+
+  const acc = {}; CH_ORDER.forEach(k => acc[k] = {amount:0, count:0});
+  const fold = (rows, posKey) => rows.forEach(r => {
+    const m = PM[r.payment_method_id ? r.payment_method_id[0] : 0];
+    const k = (m && m.channel) ? m.channel : posKey;      // aggregator, else the till type
+    acc[k].amount += r.amount || 0;
   });
-  const g = inv && inv[0] ? inv[0] : {};
-  acc.b2b.amount = g.amount_total_signed || 0;
-  acc.b2b.count  = g.__count || 0;
-  CH_ORDER.forEach(k => { if (k!=='b2b') acc[k].count = Object.keys(acc[k].ids).length; });
+  fold(pShow, 'shop');
+  fold(pDrv,  'drv');
+
+  const gw = whl && whl[0] ? whl[0] : {};
+  acc.whl.amount = gw.amount_total_signed || 0;
+  acc.whl.count  = gw.__count || 0;
+
+  const counts = await Promise.all([
+    searchCount('pos.order', posDom(from,to).concat(dIds.length ? [['employee_id','not in',dIds]] : [])),
+    dIds.length ? searchCount('pos.order', posDom(from,to).concat([['employee_id','in',dIds]])) : 0,
+    searchCount('pos.order', posDom(from,to).concat([['payment_ids.payment_method_id','in',aggIds('tal')]])),
+    searchCount('pos.order', posDom(from,to).concat([['payment_ids.payment_method_id','in',aggIds('jah')]])),
+    searchCount('pos.order', posDom(from,to).concat([['payment_ids.payment_method_id','in',aggIds('kee')]]))
+  ]);
+  ['shop','drv','tal','jah','kee'].forEach((k,i) => acc[k].count = counts[i] || 0);
+
   return CH_ORDER.map(k => ({key:k, label:CH_META[k].label, color:CH_META[k].color,
     unit:CH_META[k].unit, amount:+acc[k].amount.toFixed(3), count:acc[k].count}));
 }
 
 async function payments(from, to){
-  await loadPaymentMethods();
+  await Promise.all([loadPaymentMethods(), loadConfigs()]);
   const rows = await readGroup('pos.payment', payDom(from,to), ['amount'], ['payment_method_id']);
   const G = {cash:{label:'Cash', note:'in the drawer', amount:0, n:0},
              benefit:{label:'BenefitPay', note:'', amount:0, n:0},
-             card:{label:'Card', note:'', amount:0, n:0},
+             card:{label:'Card machine', note:'', amount:0, n:0},
              apps:{label:'Delivery apps', note:'settled later by the apps', amount:0, n:0},
-             account:{label:'Customer account', note:'on credit', amount:0, n:0},
+             bank:{label:'Bank transfer', note:'', amount:0, n:0},
              other:{label:'Other', note:'', amount:0, n:0}};
   rows.forEach(r => {
     const m = PM[r.payment_method_id ? r.payment_method_id[0] : 0];
     const k = m ? m.group : 'other';
-    G[k].amount += r.amount || 0; G[k].n += r.__count || 0;
+    (G[k] || G.other).amount += r.amount || 0;
+    (G[k] || G.other).n += r.__count || 0;
   });
   return Object.keys(G).map(k => ({key:k, ...G[k], amount:+G[k].amount.toFixed(3)}))
     .filter(r => Math.abs(r.amount) > 0.0005).sort((a,b) => b.amount - a.amount);
 }
 
 async function topProducts(from, to, limit){
-  const raw = await readGroup('pos.order.line',
-    [['order_id.date_order','>=',odooDT(from)],['order_id.date_order','<',odooDT(to)],['order_id.state','in',POS_STATES]],
-    ['qty','price_subtotal_incl'], ['product_id'], {orderby:'price_subtotal_incl desc', limit:120});
+  const dom = [['order_id.date_order','>=',odooDT(from)],['order_id.date_order','<',odooDT(to)],
+               ['order_id.state','in',POS_STATES]];
+  if (tillCfg()) dom.push(['order_id.config_id','in',cfgIds()]);
+  const raw = await readGroup('pos.order.line', dom, ['qty','price_subtotal_incl'], ['product_id'],
+    {orderby:'price_subtotal_incl desc', limit:120});
   return raw.filter(r => r.product_id && !DEPOSIT.test(String(r.product_id[1])))
     .map(r => ({id:r.product_id[0], name:stripCode(r.product_id[1]), qty:r.qty||0, amount:r.price_subtotal_incl||0}))
     .sort((a,b) => b.amount - a.amount).slice(0, limit||5);
 }
 
 async function topCategories(from, to, limit){
-  const raw = await readGroup('report.pos.order',
-    [['date','>=',odooDT(from)],['date','<',odooDT(to)],['state','in',POS_STATES]],
-    ['price_total'], ['product_categ_id'], {orderby:'price_total desc', limit:40});
+  const dom = [['date','>=',odooDT(from)],['date','<',odooDT(to)],['state','in',POS_STATES]];
+  if (tillCfg()) dom.push(['config_id','in',cfgIds()]);
+  const raw = await readGroup('report.pos.order', dom, ['price_total'], ['product_categ_id'],
+    {orderby:'price_total desc', limit:40});
   return raw.filter(r => r.product_categ_id)
     .map(r => ({id:r.product_categ_id[0], name:String(r.product_categ_id[1]).split('/').pop().trim(), amount:r.price_total||0}))
     .slice(0, limit||5);
 }
 
 async function topCustomers(from, to, limit){
-  const rows = await searchRead('account.move', b2bDom(from,to),
+  // Wholesale only: POS walk-ins have no customer worth ranking.
+  const rows = await searchRead('account.move', whlDom(from,to),
     ['partner_id','amount_total_signed','move_type'], {limit:5000});
   const by = {};
   rows.forEach(r => {
@@ -414,64 +614,128 @@ async function topCustomers(from, to, limit){
     .sort((a,b) => b.net - a.net).slice(0, limit||5);
 }
 
-/* Real money out to suppliers - one definition, used by the Month card, its
-   drill-down and the Money tab, so those three can never disagree.
+/** Bills, refunds and supplier payments. Branch-scoped by company when one is picked. */
+/* Single company: nothing to scope by. The Worker also pins
+   allowed_company_ids to [1], so this is belt and braces. */
+function coDom(){ return []; }
 
-   payment_type 'outbound' matters: partner_type 'supplier' alone also
-   matches refunds RECEIVED from a supplier, which are money coming in.
+/* Real money out to suppliers.
 
-   SUPPLIER_PAY_BANK_ONLY excludes cash journals. It is FALSE here on purpose:
-   cash payments in this database are real money out of the till - fuel, gas,
-   an urgent grocery run - and must stay in the figure.
+   The old query asked for every account.payment with partner_type 'supplier'
+   on ANY journal, in either direction. That swept in the branch Cash legs,
+   which are not money leaving the business: they are the internal funding
+   entries that mirror an HQ cheque (HQ pays the vendor by cheque, each branch
+   books its share against "Due to HQ"). Counting both legs made the card read
+   23,909 for 1-15 Dec when the real outflow was 12,467.818 - the other
+   11,441.363 was the internal leg, counted as if it were a second payment.
 
-   Bread Toast cannot use a flat switch, because there cash is a mixture: most
-   of its cash payments are internal funding legs mirroring an HQ cheque, but
-   some are real till purchases. That dashboard identifies the legs by their
-   matching "Inter-company clearing" entry and drops only those. If this
-   database ever grows the same inter-company arrangement, copy that approach
-   rather than flipping this to true, which would throw away the real ones. */
+   Bank payments are always real. Cash payments are NOT all internal: most are
+   funding legs, but some are genuine till purchases - fuel, gas, an urgent
+   grocery run. Dropping all cash under-counts; keeping it double-counts.
+
+   The marker that separates them: every internal leg has a matching
+   "Inter-company clearing" journal entry whose ref is literally the prefix
+   plus that payment's own memo. Real till purchases have no such entry - their
+   memos are things like FUEL/318541, CASH BILL or a supplier's invoice number.
+
+   Measured over Jul-Dec 2026: 387 legs (86,294.855) carry the marker, and 87
+   real cash purchases (725.882) do not. Memo-only rules were tried first and
+   all failed - matching on "CHEQUE" missed 246 legs, and matching on a branch
+   bill reference missed 4 while misfiring on a real one. */
+const CLEARING_PREFIX = 'Inter-company clearing';
+/* Pistachio is one company, so there are no inter-company funding legs to
+   strip out of "paid suppliers". */
+const EXCLUDE_INTERNAL_LEGS = false;
+/* SUPPLIER_PAY_BANK_ONLY excludes cash journals. It is FALSE here on purpose:
+   Pistachio's cash supplier payments are real money leaving the till, not an
+   internal transfer, so dropping them would understate what was paid. */
 const SUPPLIER_PAY_BANK_ONLY = false;
 
-function supPayDom(from, to){
+function supPayBase(from, to){
   return [['partner_type','=','supplier'], ['payment_type','=','outbound'],
-          ['state','not in',['draft','canceled']]]
-    .concat(SUPPLIER_PAY_BANK_ONLY ? [['journal_id.type','=','bank']] : [])
-    .concat([['date','>=',bhDateString(from)], ['date','<=',bhDateString(to-DAY)]]);
+          ['state','not in',['draft','canceled']],
+          ['date','>=',bhDateString(from)], ['date','<=',bhDateString(to-DAY)]]
+    .concat(coDom());
 }
+function normMemo(x){ return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }
 
-/* payTo: payments cover the WHOLE period while sales stop at today on the
-   current month, because a post-dated cheque is already drawn on the bank. */
+/* Bank and cash are fetched separately so the journal type is decided by the
+   server; the payment record itself does not carry it. Clearing entries are
+   pulled a month either side of the period, because an entry can be dated a
+   few days off its legs. */
+async function supplierPayments(from, to){
+  const base = supPayBase(from, to);
+  const FLD = ['partner_id','amount','date','memo','journal_id'];
+  const [bank, cash, clear] = await Promise.all([
+    searchRead('account.payment', base.concat([['journal_id.type','=','bank']]), FLD,
+      {limit:2000, order:'date desc'}),
+    searchRead('account.payment', base.concat([['journal_id.type','=','cash']]), FLD,
+      {limit:2000, order:'date desc'}),
+    EXCLUDE_INTERNAL_LEGS
+      ? searchRead('account.move', [['ref','like',CLEARING_PREFIX],
+          ['date','>=',bhDateString(from - 31*DAY)], ['date','<=',bhDateString(to + 31*DAY)]],
+          ['ref'], {limit:3000})
+      : Promise.resolve([])
+  ]);
+  const pays = clear.map(m => normMemo(String(m.ref || '')
+                    .replace(/^Inter-company clearing\s*-\s*/, ''))).filter(Boolean);
+  const exact = new Set(pays);
+  const isLeg = q => {
+    const m = normMemo(q.memo);
+    if (!m) return false;
+    if (exact.has(m)) return true;
+    return pays.some(r => r.indexOf(m) >= 0 || m.indexOf(r) >= 0);
+  };
+  const legs = EXCLUDE_INTERNAL_LEGS ? cash.filter(isLeg) : [];
+  const real = EXCLUDE_INTERNAL_LEGS ? cash.filter(q => !isLeg(q)) : cash;
+  const sum = a => a.reduce((t, q) => t + (q.amount || 0), 0);
+  const tdy = bhDateString(todayMs);
+  const rows = bank.concat(real);
+  return {bank:sum(bank), cash:sum(real), legs:sum(legs), legCount:legs.length,
+          total:sum(bank) + sum(real),
+          postDated:rows.filter(q => q.date > tdy).reduce((t,q) => t + (q.amount||0), 0),
+          rows:rows};
+}
+/* payTo: payments use the WHOLE period, while sales and purchases stop at
+   today on the current month ("so far"). A cheque dated 22 Dec is a December
+   payment even though 22 Dec has not arrived - it is already drawn on the
+   bank. Capping it at today would hide 9,554.819 of December cheques, so the
+   period end is passed separately and the post-dated part is reported beside
+   the figure rather than dropped from it. */
 async function stats(from, to, want, payTo){
-  const paidDom = supPayDom(from, payTo || to);
-  const [sv, purch, refs, paid, post] = await Promise.all([
+  const [sv, purch, refs, paid] = await Promise.all([
     sales(from,to),
     readGroup('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
-      ['invoice_date','>=',bhDateString(from)],['invoice_date','<=',bhDateString(to-DAY)]], ['amount_total'], []),
+      ['invoice_date','>=',bhDateString(from)],['invoice_date','<=',bhDateString(to-DAY)]].concat(coDom()),
+      ['amount_total'], []),
     readGroup('account.move', [['move_type','=','out_refund'],['state','=','posted'],
-      ['invoice_date','>=',bhDateString(from)],['invoice_date','<=',bhDateString(to-DAY)]], ['amount_total'], []),
-    want === 'month' ? readGroup('account.payment', paidDom, ['amount'], []) : Promise.resolve([]),
-    want === 'month'
-      ? readGroup('account.payment', paidDom.concat([['date','>',bhDateString(todayMs)]]), ['amount'], [])
-      : Promise.resolve([])
+      ['invoice_date','>=',bhDateString(from)],['invoice_date','<=',bhDateString(to-DAY)]].concat(coDom()),
+      ['amount_total'], []),
+    want === 'month' ? supplierPayments(from, payTo || to) : Promise.resolve(null)
   ]);
   const g = a => (a && a[0] ? a[0] : {});
   return {sales:sv, purchases:g(purch).amount_total||0, returns:g(refs).amount_total||0,
-          paidSuppliers:g(paid).amount||0, paidPostDated:g(post).amount||0};
+          paidSuppliers:paid ? paid.total : 0, paidPostDated:paid ? paid.postDated : 0,
+          paidBank:paid ? paid.bank : 0, paidCash:paid ? paid.cash : 0,
+          paidLegs:paid ? paid.legs : 0, paidLegCount:paid ? paid.legCount : 0};
 }
 
-/* daily buckets (POS + B2B) across a window */
+/* daily buckets (POS + invoices) across a window */
 async function dailySeries(from, to){
-  const [p,b] = await Promise.all([
+  const tasks = [
     readGroup('pos.order', posDom(from,to), ['amount_total'], ['date_order:day']),
-    readGroup('account.move', b2bDom(from,to), ['amount_total_signed'], ['invoice_date:day'])
-  ]);
-  // Odoo returns day labels like '01 Dec 2026', rendered in the user's timezone
-  // (uid 2 is Asia/Bahrain), so dayLabel() from the shared helpers reproduces them
-  // exactly. Indexing by the raw label avoids any Date.parse timezone guesswork.
+    readGroup('account.move', whlDom(from,to), ['amount_total_signed'], ['invoice_date:day'])
+  ];
+
+  const res = await Promise.all(tasks);
+  // Odoo returns day labels like '01 Dec 2026', rendered in the user's timezone.
+  // The Worker pins tz and lang, so dayLabel() reproduces them exactly and we can
+  // index by the raw label instead of guessing at Date.parse timezones.
   const map = {};
   const add = (lbl, v) => { const k = String(lbl||'').trim(); if (k) map[k] = (map[k]||0) + v; };
-  p.forEach(r => add(r['date_order:day'], r.amount_total||0));
-  b.forEach(r => add(r['invoice_date:day'], r.amount_total_signed||0));
+  res[0].forEach(r => add(r['date_order:day'], r.amount_total||0));
+  res[1].forEach(r => add(r['invoice_date:day'], r.amount_total_signed||0));
+
   const out = [];
   for (let ms = from; ms < to; ms += DAY){
     const parts = bhDateString(ms).split('-').map(Number);
@@ -489,52 +753,34 @@ async function monthlySeries(endY, endM, n){
   }
   const from = bhMidnightUtcMs(months[0].y, months[0].m, 1);
   const to   = bhMidnightUtcMs(endY, endM, 1) + 32*DAY;
-  const [p,b] = await Promise.all([
+  const tasks = [
     readGroup('pos.order', posDom(from,to), ['amount_total'], ['date_order:month']),
-    readGroup('account.move', b2bDom(from,to), ['amount_total_signed'], ['invoice_date:month'])
-  ]);
-  // month labels come back as 'November 2026'; monthKey() normalises both sides
+    readGroup('account.move', whlDom(from,to), ['amount_total_signed'], ['invoice_date:month'])
+  ];
+
+  const res = await Promise.all(tasks);
   const acc = {};
   const put = (lbl, v) => { const k = monthKey(lbl); if (k) acc[k] = (acc[k]||0) + v; };
-  p.forEach(r => put(String(r['date_order:month']||''), r.amount_total||0));
-  b.forEach(r => put(String(r['invoice_date:month']||''), r.amount_total_signed||0));
+  res[0].forEach(r => put(String(r['date_order:month']||''), r.amount_total||0));
+  res[1].forEach(r => put(String(r['invoice_date:month']||''), r.amount_total_signed||0));
+
   return months.map(x => ({...x, v:+(acc[monthKey(monthLabel(x.y,x.m))]||0).toFixed(3),
     label:mLabel(x.y,x.m), short:MON[x.m-1]}));
 }
 
-/* ---------- alerts ---------- */
-async function alerts(){
-  const cats = await searchRead('product.category', [['complete_name','like','All / Expenses']], ['complete_name']);
-  const childIds = cats.filter(c => c.complete_name !== 'All / Expenses').map(c => c.id);
-  const [boms, prods, overdue] = await Promise.all([
-    childIds.length ? searchRead('mrp.bom', [], ['product_tmpl_id'], {limit:5000}) : Promise.resolve([]),
-    childIds.length ? searchRead('product.product',
-      [['is_storable','=',true],['purchase_ok','=',true],['categ_id','in',childIds],['qty_available','<=',0]],
-      ['display_name','qty_available','categ_id','product_tmpl_id'], {limit:3000}) : Promise.resolve([]),
-    searchRead('account.move',
-      [['move_type','=','out_invoice'],['state','=','posted'],['payment_state','in',['not_paid','partial']],
-       ['invoice_date_due','<',bhDateString(todayMs - 30*DAY)]],
-      ['name','partner_id','amount_residual','invoice_date_due'], {limit:500, order:'invoice_date_due'})
-  ]);
-  const hasBom = {}; boms.forEach(x => { if (x.product_tmpl_id) hasBom[x.product_tmpl_id[0]] = 1; });
-  const out = prods.filter(p => !hasBom[p.product_tmpl_id && p.product_tmpl_id[0]])
-                   .map(p => ({id:p.id, name:stripCode(p.display_name), qty:p.qty_available}));
-  return {outOfStock:out, overdue:overdue.map(r => ({id:r.id, name:r.name,
-    partner:r.partner_id?r.partner_id[1]:'—', amount:r.amount_residual, due:r.invoice_date_due}))};
-}
-
 /* ---------- money ---------- */
 async function money(){
+  const co = coDom();
   const [cust, vend, pays] = await Promise.all([
     searchRead('account.move', [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
-      ['payment_state','in',['not_paid','partial']]],
+      ['payment_state','in',['not_paid','partial']]].concat(co),
       ['name','partner_id','amount_residual','invoice_date','invoice_date_due','move_type'], {limit:5000}),
     searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
-      ['payment_state','in',['not_paid','partial']]],
+      ['payment_state','in',['not_paid','partial']]].concat(co),
       ['name','partner_id','amount_residual','invoice_date','invoice_date_due'], {limit:5000}),
-    // Same definition as the Month card, so the two cannot disagree.
-    searchRead('account.payment', supPayDom(todayMs - 6*DAY, todayMs + DAY),
-      ['partner_id','amount','date','memo','journal_id'], {limit:500, order:'date desc'})
+    // Same definition as the Month card, so the two cannot disagree: bank
+    // plus real till purchases, internal funding legs left out.
+    supplierPayments(todayMs - 6*DAY, todayMs + DAY).then(x => x.rows)
   ]);
   const ageOf = r => Math.floor((todayMs - Date.parse(r.invoice_date_due || r.invoice_date)) / DAY);
   const recv = {total:0, b1:0, b2:0, b3:0, byPartner:{}};
@@ -558,6 +804,201 @@ async function money(){
   });
   return {recv:recv, pay:pay, paidWeek:pays.map(p => ({partner:p.partner_id?p.partner_id[1]:'—',
     amount:p.amount, date:p.date, memo:p.memo||''}))};
+}
+
+/* ======================= DRIVERS, SCRAP, WHOLESALE ======================= */
+/* A till is a driver till by its NAME. basic_employee_ids cannot be used for
+   this - the showrooms carry it too (Cashier Budaiya, Cashier Sadad...), so it
+   separates nothing. Nothing is hard-coded: whatever configs exist at the time
+   are read from pos.config, so a new driver till appears on its own. */
+/* Two separate questions about a tab, which used to be muddled into one:
+
+   MONTHISH  - does it default to a whole month? Only Month does.
+   RANGEABLE - may a custom range stay on it when you switch tabs? Month,
+               Drivers and Customers may; Today and Money drop it.
+
+   Everything that is neither Money nor month-based is day-based, so Drivers
+   and Customers open on today with the ‹ › arrows stepping a day at a time,
+   while Custom still works on them. Keeping these as one definition each is
+   what stops the arrows going missing on a tab again. */
+const MONTHISH  = t => t === 'month';
+const RANGEABLE = t => t === 'month' || t === 'drivers' || t === 'customers';
+const DAYISH    = t => t === 'today' || t === 'drivers' || t === 'customers';
+
+/* Orders that belong to a driver, and orders that do not. Used by the Month
+   tab's internal-scrap section and by the channel split. */
+function driverOrderDom(){ const d = driverIds(); return d.length ? [['employee_id','in',d]] : [['id','=',0]]; }
+function counterOrderDom(){ const d = driverIds(); return d.length ? [['employee_id','not in',d]] : []; }
+
+/** extraDom scopes the read - by till for internal scrap, by employee for
+    replacements. scrap_type is always stated explicitly: "internal" records can
+    carry an employee too, so the absence of one proves nothing. */
+async function scrapData(from, to, type, extraDom){
+  const empty = {heads:[], lines:[], byCfg:{}, byCfgPartner:{}, byEmp:{}, byEmpPartner:{}, byProduct:{}, total:0};
+  const heads = await searchRead('pos.product.scrap',
+    [['scrap_type','=',type]].concat(extraDom || []).concat(
+     [['date','>=',odooDT(from)], ['date','<',odooDT(to)]]),
+    ['config_id','partner_id','employee_id','date'], {limit:5000});
+  if (!heads.length) return empty;
+  const hmap = {};
+  heads.forEach(h => { hmap[h.id] = h; });
+  const lines = await searchRead('pos.product.scrap.line',
+    [['scrap_id','in',heads.map(h => h.id)]],
+    ['scrap_id','product_id','quantity','total_price','partner_id'], {limit:20000});
+
+  const byCfg = {}, byCfgPartner = {}, byEmp = {}, byEmpPartner = {}, byProduct = {};
+  let total = 0;
+  lines.forEach(l => {
+    const h = hmap[l.scrap_id ? l.scrap_id[0] : 0];
+    if (!h) return;
+    const cid = h.config_id ? h.config_id[0] : 0;
+    const pr = l.partner_id || h.partner_id;
+    const pid = pr ? pr[0] : 0, pname = pr ? pr[1] : '(no customer)';
+    const amt = l.total_price || 0;
+    total += amt;
+    byCfg[cid] = byCfg[cid] || {amount:0, lines:0, emp:{}};
+    byCfg[cid].amount += amt; byCfg[cid].lines++;
+    if (h.employee_id) byCfg[cid].emp[h.employee_id[1]] = (byCfg[cid].emp[h.employee_id[1]]||0) + 1;
+    const key = cid + '|' + pid;
+    byCfgPartner[key] = byCfgPartner[key] || {cfg:cid, id:pid, name:pname, amount:0, lines:0};
+    byCfgPartner[key].amount += amt; byCfgPartner[key].lines++;
+    // the same totals keyed by employee, which is how the Drivers tab reads them
+    const eid = h.employee_id ? h.employee_id[0] : 0;
+    byEmp[eid] = byEmp[eid] || {amount:0, lines:0, name:h.employee_id ? h.employee_id[1] : ''};
+    byEmp[eid].amount += amt; byEmp[eid].lines++;
+    const ekey = eid + '|' + pid;
+    byEmpPartner[ekey] = byEmpPartner[ekey] || {emp:eid, id:pid, name:pname, amount:0, lines:0};
+    byEmpPartner[ekey].amount += amt; byEmpPartner[ekey].lines++;
+    const prod = l.product_id ? l.product_id[1] : '—';
+    byProduct[prod] = byProduct[prod] || {name:stripCode(prod), qty:0, amount:0};
+    byProduct[prod].qty += l.quantity || 0;
+    byProduct[prod].amount += amt;
+  });
+  return {heads, lines, byCfg, byCfgPartner, byEmp, byEmpPartner, byProduct, total:+total.toFixed(3)};
+}
+
+function posDomFor(cfgIds, from, to){
+  return [['date_order','>=',odooDT(from)], ['date_order','<',odooDT(to)],
+          ['state','in',POS_STATES], ['config_id','in',cfgIds]];
+}
+
+async function driversData(from, to){
+  await Promise.all([loadConfigs(), loadDrivers(), loadDriverCfgs()]);
+  const ids = driverIds(), dcfg = DRIVER_CFGS || [];
+  if (!ids.length && !dcfg.length) return [];
+
+  const base = [['date_order','>=',odooDT(from)], ['date_order','<',odooDT(to)],
+                ['state','in',POS_STATES]];
+
+  const [byEmp, repl, unOrders, unRepl] = await Promise.all([
+    ids.length ? readGroup('pos.order', base.concat([['employee_id','in',ids]]),
+                           ['amount_total'], ['employee_id','partner_id'])
+               : Promise.resolve([]),
+    ids.length ? scrapData(from, to, 'replacement', [['employee_id','in',ids]])
+               : Promise.resolve(null),
+    // Orders taken on a till a driver works, with nobody selected. They are
+    // shown on their own row - never folded into a driver, which would more
+    // than double the figure, and never dropped, which would lose real sales.
+    dcfg.length ? readGroup('pos.order',
+                    base.concat([['config_id','in',dcfg], ['employee_id','=',false]]),
+                    ['amount_total'], ['partner_id'])
+                : Promise.resolve([]),
+    dcfg.length ? scrapData(from, to, 'replacement',
+                    [['config_id','in',dcfg], ['employee_id','=',false]])
+                : Promise.resolve(null)
+  ]);
+
+  const rows = {};
+  (DRIVERS || []).forEach(d => {
+    rows[d.id] = {key:d.id, driver:d.name, till:d.job || 'Driver', branch:'',
+                  dom:[['employee_id','=',d.id]],
+                  sales:0, orders:0, repl:0, byPartner:{}};
+  });
+
+  byEmp.forEach(r => {
+    const eid = r.employee_id ? r.employee_id[0] : 0;
+    const row = rows[eid];
+    if (!row) return;
+    const amt = r.amount_total || 0, n = r.__count || 0;
+    row.sales += amt; row.orders += n;
+    const p = r.partner_id, pid = p ? p[0] : 0, nm = p ? p[1] : '(walk-in)';
+    const b = row.byPartner[pid] = row.byPartner[pid]
+      || {id:pid, name:nm, sales:0, orders:0, repl:0, replLines:0};
+    b.sales += amt; b.orders += n;
+  });
+
+  if (repl){
+    Object.keys(repl.byEmp).forEach(eid => {
+      const row = rows[eid];
+      if (row) row.repl = repl.byEmp[eid].amount;
+    });
+    Object.values(repl.byEmpPartner).forEach(v => {
+      const row = rows[v.emp];
+      if (!row) return;
+      const b = row.byPartner[v.id] = row.byPartner[v.id]
+        || {id:v.id, name:v.name, sales:0, orders:0, repl:0, replLines:0};
+      b.repl += v.amount; b.replLines += v.lines || 0;
+    });
+  }
+
+  const out = Object.values(rows)
+    .filter(d => Math.abs(d.sales) > 0.0005 || Math.abs(d.repl) > 0.0005);
+
+  /* the Unassigned row */
+  const un = {key:'un', driver:'Unassigned', till:'no employee on the order', branch:'',
+              dom:[['config_id','in',dcfg], ['employee_id','=',false]],
+              sales:0, orders:0, repl:0, byPartner:{}};
+  unOrders.forEach(r => {
+    const amt = r.amount_total || 0, n = r.__count || 0;
+    un.sales += amt; un.orders += n;
+    const p = r.partner_id, pid = p ? p[0] : 0, nm = p ? p[1] : '(walk-in)';
+    const b = un.byPartner[pid] = un.byPartner[pid]
+      || {id:pid, name:nm, sales:0, orders:0, repl:0, replLines:0};
+    b.sales += amt; b.orders += n;
+  });
+  if (unRepl){
+    un.repl = unRepl.total || 0;
+    Object.values(unRepl.byEmpPartner).forEach(v => {
+      const b = un.byPartner[v.id] = un.byPartner[v.id]
+        || {id:v.id, name:v.name, sales:0, orders:0, repl:0, replLines:0};
+      b.repl += v.amount; b.replLines += v.lines || 0;
+    });
+  }
+  if (Math.abs(un.sales) > 0.0005 || Math.abs(un.repl) > 0.0005) out.push(un);
+
+  return out.sort((a,b) => (b.sales - a.sales) || (b.repl - a.repl));
+}
+
+async function wholesaleCustomers(from, to){
+  const rows = await searchRead('account.move', whlDom(from, to),
+    ['partner_id','move_type','amount_total_signed'], {limit:6000});
+  const by = {};
+  rows.forEach(r => {
+    const id = r.partner_id ? r.partner_id[0] : 0;
+    const nm = r.partner_id ? r.partner_id[1] : '(no customer)';
+    const c = by[id] = by[id] || {id, name:nm, inv:0, cn:0, n:0};
+    const v = r.amount_total_signed || 0;
+    if (r.move_type === 'out_refund') c.cn += Math.abs(v); else c.inv += v;
+    c.n++;
+  });
+  return Object.values(by).map(c => ({...c, net:c.inv - c.cn}))
+    .sort((a,b) => b.net - a.net);
+}
+
+/* Cash customers: groceries the vans sell to and collect from on the spot.
+   The delivery apps also carry a partner, so they are excluded by name - they
+   are a channel of their own, not a customer. */
+const AGGREGATOR_RE = /talabat|jahez|keeta|ahlan/i;
+async function vanCustomers(from, to){
+  await loadConfigs();
+  const dom = [['date_order','>=',odooDT(from)], ['date_order','<',odooDT(to)],
+               ['state','in',POS_STATES], ['partner_id','!=',false]];
+  if (tillCfg()) dom.push(['config_id','in',cfgIds()]);
+  const rows = await readGroup('pos.order', dom, ['amount_total'], ['partner_id']);
+  return rows.filter(r => r.partner_id && !AGGREGATOR_RE.test(r.partner_id[1] || ''))
+    .map(r => ({id:r.partner_id[0], name:r.partner_id[1],
+                amount:r.amount_total || 0, orders:r.__count || 0}))
+    .sort((a,b) => b.amount - a.amount);
 }
 
 /* ---------- XML-RPC ENCODER ---------- */
@@ -621,9 +1062,7 @@ function parseXmlRpc(text){
   return parseValue(val);
 }
 
-/* ---------- TRANSPORT (with concurrency limit + 429 retry) ----------
-   Odoo Online rate-limits bursts of concurrent requests (HTTP 429).
-   We cap simultaneous requests and retry 429/503 with backoff.        */
+/* ---------- TRANSPORT (with concurrency limit + 429 retry) ---------- */
 const MAX_CONC = 3;
 let _active = 0;
 const _queue = [];
@@ -660,7 +1099,14 @@ async function rawRpc(endpoint, method, params){
       continue;
     }
     if (res.status === 401){
-      const err = new Error('UNAUTHORIZED'); err.unauthorized = true; throw err;
+      // Wrong or missing dashboard password. Flagged so the gate can say so,
+      // and not retried - the answer will not change.
+      const err = new Error('Wrong dashboard password'); err.unauthorized = true; throw err;
+    }
+    if (res.status === 403){
+      // The Worker refused it. Almost always a model or method missing from its
+      // allowlist, so say so rather than showing a bare HTTP code.
+      throw new Error('Blocked by the proxy (403) — check the Worker allowlist');
     }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return parseXmlRpc(await res.text());
@@ -671,7 +1117,7 @@ function rpc(endpoint, method, params){
 }
 async function authenticate(){
   UID = await rpc('common', 'authenticate', [CFG.db, CFG.user, CFG.pass, {}]);
-  if (!UID) throw new Error('Authentication failed — check credentials');
+  if (!UID) throw new Error('Authentication failed — check the Worker secrets');
   return UID;
 }
 function odoo(model, method, args, kwargs){
@@ -688,20 +1134,13 @@ function bhTodayParts(){
   const [y,m,d] = f.format(new Date()).split('-').map(Number);
   return {y,m,d};
 }
-// UTC millisecond instant of Bahrain-local midnight for a given Y/M/D
 function bhMidnightUtcMs(y,m,d){ return Date.UTC(y, m-1, d) - TZ_OFFSET_MIN*60000; }
-// format a UTC instant as Odoo datetime 'YYYY-MM-DD HH:MM:SS'
 function odooDT(ms){ return new Date(ms).toISOString().slice(0,19).replace('T',' '); }
-// Bahrain-local calendar date 'YYYY-MM-DD' for a UTC instant (for date-only fields
-// like invoice_date, which store a wall-clock date, not a UTC datetime).
 function bhDateString(ms){
   return new Intl.DateTimeFormat('en-CA', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(ms));
 }
 function dayLabel(y,m,d){ return String(d).padStart(2,'0')+' '+MON[m-1]+' '+y; }
 function monthLabel(y,m){ return MON[m-1]+' '+y; }
-// Odoo's date:month grouping returns full month names ("July 2026"), day grouping
-// returns abbreviated ("13 Jul 2026"). Normalize a month label to "jul2026" so our
-// lookup works regardless of full/abbreviated month naming or locale spacing.
 function monthKey(s){
   let mon='', yr='';
   String(s).split(/\s+/).forEach(p => {
@@ -710,10 +1149,8 @@ function monthKey(s){
   });
   return mon + yr;
 }
-/* ======================= DRILL-DOWN SHEET =======================
-   A stack of levels. Each level: {title, sub, total, rows:[...], money}
-   A row may carry next() returning the following level, up to 3 deep.
-   The sheet always prints its own total, computed from the rows it shows. */
+
+/* ======================= DRILL-DOWN SHEET ======================= */
 let SHEET = [];
 function sheetEls(){ return {ov:document.getElementById('ov'), sh:document.getElementById('sheet')}; }
 function closeSheet(){ const {ov,sh} = sheetEls(); sh.classList.remove('on'); ov.classList.remove('on'); SHEET = []; }
@@ -756,12 +1193,12 @@ function drawSheet(){
 /* ---------- reusable drill levels ---------- */
 function rangeNow(){
   if (STATE.range) return {from:STATE.range.from, to:STATE.range.to, label:STATE.range.label};
-  if (STATE.tab === 'month'){ const f = bhMidnightUtcMs(STATE.mon.y, STATE.mon.m, 1);
+  if (MONTHISH(STATE.tab)){ const f = bhMidnightUtcMs(STATE.mon.y, STATE.mon.m, 1);
     const nm = STATE.mon.m === 12 ? {y:STATE.mon.y+1,m:1} : {y:STATE.mon.y,m:STATE.mon.m+1};
     return {from:f, to:bhMidnightUtcMs(nm.y,nm.m,1), label:mLabel(STATE.mon.y,STATE.mon.m)}; }
-  return {from:STATE.day, to:STATE.day+DAY, label:dLabel(STATE.day)};
+  // Spelled out with the year, because this label heads the summary cards.
+  return {from:STATE.day, to:STATE.day+DAY, label:dFull(STATE.day)};
 }
-/* level 3: the lines on one document */
 function lvlInvoiceLines(moveId, name){
   return async () => {
     const rows = await searchRead('account.move.line', [['move_id','=',moveId],['display_type','=','product']],
@@ -780,22 +1217,25 @@ function lvlPosLines(orderId, name){
         qty:'×'+(r.qty||0), amount:r.price_subtotal_incl||0}))};
   };
 }
-/* level 2: the documents behind a channel / customer */
 function lvlPosOrders(title, extraDom, sub){
   return async () => {
     const r = rangeNow();
     const rows = await searchRead('pos.order', posDom(r.from,r.to).concat(extraDom||[]),
-      ['name','amount_total','date_order','partner_id'], {limit:400, order:'amount_total desc'});
+      ['name','amount_total','date_order','partner_id','config_id'], {limit:400, order:'amount_total desc'});
     return {title:title, sub:sub || (r.label+' · '+rows.length+' orders'),
-      rows: rows.map(o => ({label:o.name, sub:fmtClock(o.date_order)+(o.partner_id?' · '+o.partner_id[1]:''),
+      rows: rows.map(o => ({label:o.name,
+        sub:fmtClock(o.date_order)+' · '+(o.config_id?o.config_id[1]:'—')
+            +(o.partner_id?' · '+o.partner_id[1]:''),
         amount:o.amount_total||0, next:lvlPosLines(o.id, o.name)}))};
   };
 }
-function lvlInvoices(title, extraDom, sub){
+function lvlInvoices(title, extraDom, sub, domFn){
   return async () => {
     const r = rangeNow();
-    const rows = await searchRead('account.move', b2bDom(r.from,r.to).concat(extraDom||[]),
-      ['name','amount_total_signed','invoice_date','partner_id','move_type','payment_state'], {limit:400, order:'amount_total_signed desc'});
+    const base = (domFn || whlDom)(r.from, r.to);
+    const rows = await searchRead('account.move', base.concat(extraDom||[]),
+      ['name','amount_total_signed','invoice_date','partner_id','move_type','payment_state'],
+      {limit:400, order:'amount_total_signed desc'});
     return {title:title, sub:sub || (r.label+' · '+rows.length+' documents'),
       rows: rows.map(m => ({label:m.name || '(draft)',
         sub:(m.partner_id?m.partner_id[1]:'—')+' · '+valueState(m.payment_state),
@@ -808,21 +1248,32 @@ function valueState(s){ return ({not_paid:'Not paid', partial:'Partly paid', pai
 function fmtClock(s){ const d = s ? new Date(String(s).replace(' ','T')+'Z') : null;
   return d ? new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}).format(d) : '—'; }
 
+/** The drill domain for a channel row. */
+function chanDrill(c){
+  if (c.key === 'whl') return pushSheet(lvlInvoices('Wholesale', []));
+  if (c.key === 'shop' || c.key === 'drv')
+    return pushSheet(lvlPosOrders(c.label,
+      c.key === 'drv' ? driverOrderDom() : counterOrderDom(),
+      rangeNow().label+' · '+c.count+' orders · '+f3(c.amount)+' '+CUR));
+  return pushSheet(lvlPosOrders(c.label, [['payment_ids.payment_method_id','in',aggIds(c.key)]],
+    rangeNow().label+' · '+c.count+' orders · '+f3(c.amount)+' '+CUR));
+}
+
 /* ======================= RENDER: TODAY ======================= */
 async function renderToday(seq){
   const body = document.getElementById('body');
   const r = {from:STATE.day, to:STATE.day+DAY};
   const prev = {from:STATE.day - 7*DAY, to:STATE.day - 6*DAY};
-  const [sv, pv, ch, pm, tp, st, days, al] = await Promise.all([
+  const [sv, pv, ch, pm, tp, st, days] = await Promise.all([
     sales(r.from,r.to), sales(prev.from,prev.to), channels(r.from,r.to), payments(r.from,r.to),
-    topProducts(r.from,r.to,5), stats(r.from,r.to,'day'), dailySeries(STATE.day - 6*DAY, STATE.day + DAY), alerts()
+    topProducts(r.from,r.to,5), stats(r.from,r.to,'day'), dailySeries(STATE.day - 6*DAY, STATE.day + DAY)
   ]);
   const max = Math.max.apply(null, days.map(d => d.v).concat([1]));
   let h = '';
 
-  h += '<div class="card tap" id="k-sales"><div class="lab">Sales '+(STATE.day===todayMs?'today':'on '+dShort(STATE.day))+'</div>'
+  h += '<div class="card tap" id="k-sales"><div class="lab">Sales '+(STATE.day===todayMs?'today':'on '+dShort(STATE.day))+' · '+esc(tillLabel())+'</div>'
      + '<div class="big">'+f0(sv.total)+'<small>'+CUR+'</small></div>'
-     + '<div class="sub">Shop &amp; apps <b>'+f0(sv.pos)+'</b> · Branches &amp; wholesale <b>'+f0(sv.b2b)+'</b></div>'
+     + '<div class="sub">Tills <b>'+f0(sv.pos)+'</b> · Wholesale <b>'+f0(sv.whl)+'</b>'
      + deltaHtml(sv.total, pv.total, 'vs same weekday last week')
      + '<div class="bars">'+days.map((d,i) => '<i data-day="'+i+'" class="'+(d.ms===STATE.day?'on':'')+'" style="height:'
        + Math.max(3, Math.round(d.v/max*100)) + '%"><em>'+fK(d.v)+'</em></i>').join('')+'</div>'
@@ -833,7 +1284,6 @@ async function renderToday(seq){
      + '<div class="card"><div class="lab">Avg order</div><div class="mid">'+(sv.posCount?(sv.pos/sv.posCount).toFixed(1):'0')+'</div></div>'
      + '<div class="card tap" id="k-purch"><div class="lab">Purchases</div><div class="mid">'+f0(st.purchases)+'</div></div></div>';
 
-  const chTot = ch.reduce((s,c) => s + c.amount, 0);
   const chMax = Math.max.apply(null, ch.map(c => Math.abs(c.amount)).concat([1]));
   const shown = ch.slice().sort((a,b) => b.amount - a.amount);
   h += '<div class="h"><span>Sales by channel</span><a>tap a row for its orders</a></div><div class="card">'
@@ -842,9 +1292,10 @@ async function renderToday(seq){
        + '<span class="n">'+esc(c.label)+'<small>'+f0(c.count)+' '+c.unit+'</small></span>'
        + '<span class="t"><b style="width:'+Math.round(Math.abs(c.amount)/chMax*100)+'%;background:var('+c.color+')"></b></span>'
        + '<span class="v">'+f0(c.amount)+'</span><span class="chev">›</span></div>').join('')
-     + '</div>';
+     + '</div>'
+     + (tillCfg() ? '<div class="note">Invoices from before July 2026 sit on the HQ company and cannot be split by branch, so they are not counted in this view.</div>' : '');
 
-  h += '<div class="h"><span>How customers paid (shop &amp; apps)</span><a>'+f0(sv.pos)+' '+CUR+'</a></div><div class="card">'
+  h += '<div class="h"><span>How customers paid (tills)</span><a>'+f0(sv.pos)+' '+CUR+'</a></div><div class="card">'
      + (pm.length ? pm.map(p => '<div class="li" data-pm="'+p.key+'"><div class="a">'+esc(p.label)
        + (p.note?'<small>'+esc(p.note)+'</small>':'')+'</div><div class="q">'+f0(p.n)+'</div>'
        + '<div class="b">'+f3(p.amount)+'</div></div>').join('') : '<div class="sh-empty">No payments yet.</div>')
@@ -856,60 +1307,33 @@ async function renderToday(seq){
        : '<div class="sh-empty">No sales yet.</div>')
      + '</div>';
 
-  const nAl = (al.outOfStock.length?1:0) + (al.overdue.length?1:0);
-  if (nAl){
-    h += '<div class="h"><span>Needs your attention</span><a>'+nAl+'</a></div><div class="card">';
-    if (al.outOfStock.length)
-      h += '<div class="al" id="a-stock"><i class="ic r">!</i><div class="tx">'+al.outOfStock.length
-         + ' raw materials are out<small>'+esc(al.outOfStock.slice(0,3).map(p => p.name).join(' · '))+'</small></div><span class="chev">›</span></div>';
-    if (al.overdue.length)
-      h += '<div class="al" id="a-due"><i class="ic">!</i><div class="tx">'+al.overdue.length
-         + ' invoice'+(al.overdue.length===1?'':'s')+' more than 30 days overdue<small>'
-         + esc(al.overdue[0].partner + ' — ' + f0(al.overdue[0].amount) + ' ' + CUR)
-         + (al.overdue.length>1?' and '+(al.overdue.length-1)+' more':'')+'</small></div><span class="chev">›</span></div>';
-    h += '</div>';
-  }
   h += '<div class="upd">Updated '+fmtClock(new Date().toISOString().slice(0,19).replace('T',' '))+' · data refreshes every 5 minutes</div>';
   if (!commit(seq, h)) return;   // a newer paint started while this loaded
 
   /* ---- drill wiring ---- */
-  document.getElementById('k-sales').onclick = () => pushSheet(async () => ({
-    title:'Sales '+dLabel(STATE.day), sub:'What makes up this number', total:sv.total,
-    rows:[
-      {label:'Shop & apps', sub:sv.posCount+' POS orders', amount:sv.pos, next:lvlPosOrders('Shop & apps', [])},
-      {label:'Branches & wholesale', sub:sv.b2bCount+' invoices and credit notes', amount:sv.b2b, next:lvlInvoices('Branches & wholesale', [])}
-    ]}));
+  document.getElementById('k-sales').onclick = () => pushSheet(async () => {
+    const rows = [
+      {label:'Tills', sub:sv.posCount+' POS orders', amount:sv.pos, next:lvlPosOrders('Tills', [])},
+      {label:'Wholesale', sub:sv.whlCount+' invoices and credit notes', amount:sv.whl, next:lvlInvoices('Wholesale', [])}
+    ];
+    return {title:'Sales '+dLabel(STATE.day), sub:tillLabel(), total:sv.total, rows:rows};
+  });
   document.getElementById('k-orders').onclick = () => pushSheet(lvlPosOrders('POS orders', []));
   const kp = document.getElementById('k-purch');
   if (kp) kp.onclick = () => pushSheet(async () => {
     const rr = rangeNow();
     const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
-      ['invoice_date','>=',bhDateString(rr.from)],['invoice_date','<=',bhDateString(rr.to-DAY)]],
+      ['invoice_date','>=',bhDateString(rr.from)],['invoice_date','<=',bhDateString(rr.to-DAY)]].concat(coDom()),
       ['name','partner_id','amount_total','invoice_date'], {limit:400, order:'amount_total desc'});
     return {title:'Purchases', sub:rr.label+' · '+rows.length+' bills',
       rows:rows.map(b => ({label:b.partner_id?b.partner_id[1]:'—', sub:b.name, amount:b.amount_total||0,
         next:lvlInvoiceLines(b.id, b.name)}))};
   });
-  body.querySelectorAll('[data-ch]').forEach(el => el.onclick = () => {
-    const k = el.dataset.ch, c = ch.find(x => x.key === k);
-    if (k === 'b2b') return pushSheet(async () => {
-      const lvl = await lvlInvoices('Branches & wholesale', [])();
-      const byP = {};
-      lvl.rows.forEach(r => { const nm = String(r.sub).split(' · ')[0];
-        byP[nm] = byP[nm] || {label:nm, amount:0, n:0}; byP[nm].amount += r.amount; byP[nm].n++; });
-      return {title:'Branches & wholesale', sub:rangeNow().label+' · '+c.count+' invoices', total:c.amount,
-        rows:Object.values(byP).sort((a,b) => b.amount - a.amount).map(p => ({label:p.label,
-          sub:p.n+' document'+(p.n===1?'':'s'), amount:p.amount,
-          next:lvlInvoices(p.label, [['partner_id.name','=',p.label]])}))};
-    });
-    const ids = Object.keys(PM).filter(id => PM[id].channel === k).map(Number);
-    pushSheet(lvlPosOrders(c.label, [['payment_ids.payment_method_id','in',ids]],
-      rangeNow().label+' · '+c.count+' orders · '+f3(c.amount)+' '+CUR));
-  });
+  body.querySelectorAll('[data-ch]').forEach(el => el.onclick = () =>
+    chanDrill(ch.find(x => x.key === el.dataset.ch)));
   body.querySelectorAll('[data-pm]').forEach(el => el.onclick = () => {
     const k = el.dataset.pm, p = pm.find(x => x.key === k);
-    const ids = Object.keys(PM).filter(id => PM[id].group === k).map(Number);
-    pushSheet(lvlPosOrders(p.label, [['payment_ids.payment_method_id','in',ids]],
+    pushSheet(lvlPosOrders(p.label, [['payment_ids.payment_method_id','in',groupIds(k)]],
       rangeNow().label+' · paid by '+p.label));
   });
   body.querySelectorAll('[data-prod]').forEach(el => el.onclick = () => {
@@ -919,15 +1343,6 @@ async function renderToday(seq){
   body.querySelectorAll('[data-day]').forEach(el => el.onclick = () => {
     const d = days[+el.dataset.day]; STATE.day = d.ms; STATE.range = null; STATE.tab = 'today'; paint();
   });
-  const as = document.getElementById('a-stock');
-  if (as) as.onclick = () => pushSheet(async () => ({title:'Raw materials out of stock',
-    sub:'Purchased items at zero or below', total:0, money:false, count:al.outOfStock.length,
-    rows:al.outOfStock.map(p => ({label:p.name, amountText:String(p.qty), amount:0}))}));
-  const ad = document.getElementById('a-due');
-  if (ad) ad.onclick = () => pushSheet(async () => ({title:'More than 30 days overdue',
-    sub:al.overdue.length+' customer invoices',
-    rows:al.overdue.map(o => ({label:o.partner, sub:o.name+' · due '+o.due, amount:o.amount,
-      next:lvlInvoiceLines(o.id, o.name)}))}));
 }
 
 /* ======================= RENDER: MONTH / RANGE ======================= */
@@ -937,7 +1352,6 @@ async function renderMonth(seq){
   const span = Math.round((r.to - r.from)/DAY);
   const prev = {from:r.from - span*DAY, to:r.from};
   const isCurrent = (r.from <= todayMs && todayMs < r.to);
-  // month-to-date compares with the same number of days of the previous period
   const cmpTo = isCurrent ? todayMs + DAY : r.to;
   const cmpSpan = Math.round((cmpTo - r.from)/DAY);
   const prevCmp = {from:prev.from, to:prev.from + cmpSpan*DAY};
@@ -954,9 +1368,9 @@ async function renderMonth(seq){
   const max = Math.max.apply(null, bars.map(b => b.v).concat([1]));
   let h = '';
 
-  h += '<div class="card tap" id="k-sales"><div class="lab">Sales in '+esc(r.label)+(isCurrent?' so far':'')+'</div>'
+  h += '<div class="card tap" id="k-sales"><div class="lab">Sales in '+esc(r.label)+(isCurrent?' so far':'')+' · '+esc(tillLabel())+'</div>'
      + '<div class="big">'+f0(sv.total)+'<small>'+CUR+'</small></div>'
-     + '<div class="sub">Shop &amp; apps <b>'+f0(sv.pos)+'</b> · Branches &amp; wholesale <b>'+f0(sv.b2b)+'</b></div>'
+     + '<div class="sub">Tills <b>'+f0(sv.pos)+'</b> · Wholesale <b>'+f0(sv.whl)+'</b>'
      + deltaHtml(sv.total, pv.total, isCurrent ? 'vs first '+cmpSpan+' days of the previous period' : 'vs previous period')
      + '<div class="bars">'+bars.map((b,i) => { const cur = STATE.range
          ? (i === bars.length-1) : (b.y === STATE.mon.y && b.m === STATE.mon.m);
@@ -977,7 +1391,8 @@ async function renderMonth(seq){
      + '<div class="card tap" id="k-ret"><div class="lab">Returns</div><div class="mid">'+f0(st.returns)
      + '<small>'+pct(st.returns, sv.total).toFixed(1)+'%</small></div></div>'
      + '<div class="card tap" id="k-paid"><div class="lab">Paid suppliers</div><div class="mid">'+f0(st.paidSuppliers)+'</div>'
-     + (st.paidPostDated > 0 ? '<div class="pdn">incl. post-dated '+f0(st.paidPostDated)+'</div>' : '')
+     + '<div class="pdn">bank '+f0(st.paidBank)+' · cash '+f0(st.paidCash)
+     + (st.paidPostDated > 0 ? ' · post-dated '+f0(st.paidPostDated) : '')+'</div>'
      + '</div></div>';
 
   const chMax = Math.max.apply(null, ch.map(c => Math.abs(c.amount)).concat([1]));
@@ -993,9 +1408,10 @@ async function renderMonth(seq){
          + '<span class="t"><b style="width:'+Math.round(Math.abs(c.amount)/chMax*100)+'%;background:var('+c.color+')"></b></span>'
          + '<span class="v">'+f0(c.amount)+'</span>'
          + '<span class="pc '+cls+'">'+ar+Math.abs(d).toFixed(0)+'%</span></div>'; }).join('')
-     + '</div>';
+     + '</div>'
+     + (tillCfg() ? '<div class="note">Invoices from before July 2026 sit on the HQ company and cannot be split by branch, so they are not counted in this view.</div>' : '');
 
-  h += '<div class="h"><span>Top customers</span><a>net sales · returns</a></div><div class="card">'
+  h += '<div class="h"><span>Top wholesale customers</span><a>net sales · returns</a></div><div class="card">'
      + (cust.length ? cust.map(c => '<div class="li" data-cust="'+c.id+'"><div class="a">'+esc(c.name)
        + (c.retPct > 10 ? '<span class="tag r">returns '+c.retPct.toFixed(0)+'%</span>' : '')
        + '<small>'+c.n+' document'+(c.n===1?'':'s')+'</small></div>'
@@ -1003,7 +1419,7 @@ async function renderMonth(seq){
        + '<div class="b">'+f0(c.net)+'</div></div>').join('') : '<div class="sh-empty">No invoices in this period.</div>')
      + '</div>';
 
-  h += '<div class="h"><span>Top categories</span><a>shop &amp; apps</a></div><div class="card">'
+  h += '<div class="h"><span>Top categories</span><a>tills</a></div><div class="card">'
      + (tc.length ? tc.map(c => '<div class="li" data-cat="'+c.id+'"><div class="a">'+esc(c.name)+'</div>'
        + '<div class="q">'+pct(c.amount, sv.pos).toFixed(0)+'%</div><div class="b">'+f0(c.amount)+'</div></div>').join('')
        : '<div class="sh-empty">No sales.</div>')
@@ -1013,18 +1429,43 @@ async function renderMonth(seq){
        + '<div class="q">×'+f0(p.qty)+'</div><div class="b">'+f0(p.amount)+'</div></div>').join('')
        : '<div class="sh-empty">No sales.</div>')
      + '</div>';
+  /* Wholesale and van customers have their own tab now; branch scrap stays here. */
+  await loadConfigs();
+  const bscrap = await scrapData(r.from, cmpTo, 'internal', [['config_id','in',cfgIds()]]);
+
+  const bsRows = Object.keys(bscrap.byCfg).map(cid => ({
+    cfg:+cid, name:(CFGS[cid] ? CFGS[cid].name : '—'),
+    amount:bscrap.byCfg[cid].amount, lines:bscrap.byCfg[cid].lines
+  })).sort((a,b) => b.amount - a.amount);
+  const topProd = Object.values(bscrap.byProduct).sort((a,b) => b.amount - a.amount).slice(0,5);
+  h += '<div class="h"><span>Branch scrap</span><a>showroom tills · internal</a></div><div class="card">'
+     + (bsRows.length ? bsRows.map(b =>
+         '<div class="li"><div class="a">'+esc(b.name)+'<small>'+b.lines+' lines</small></div>'
+         + '<div class="b">'+f3(b.amount)+'</div></div>').join('')
+         + '<div class="li total" style="border-top:1px solid var(--line);margin-top:4px">'
+         + '<div class="a"><b>TOTAL</b></div><div class="b">'+f3(bscrap.total)+'</div></div>'
+       : '<div class="sh-empty">No branch scrap in this period.</div>')
+     + '</div>'
+     + (topProd.length ? '<div class="h"><span>Most scrapped products</span><a>branches</a></div><div class="card">'
+         + topProd.map(p => '<div class="li"><div class="a">'+esc(p.name)+'</div>'
+           + '<div class="q">×'+f0(p.qty)+'</div><div class="b">'+f3(p.amount)+'</div></div>').join('')
+         + '</div>' : '');
+
   h += '<div class="upd">Updated '+fmtClock(new Date().toISOString().slice(0,19).replace('T',' '))+'</div>';
   if (!commit(seq, h)) return;   // a newer paint started while this loaded
 
-  document.getElementById('k-sales').onclick = () => pushSheet(async () => ({
-    title:'Sales · '+r.label, sub:'What makes up this number', total:sv.total,
-    rows:[{label:'Shop & apps', sub:sv.posCount+' POS orders', amount:sv.pos, next:lvlPosOrders('Shop & apps', [])},
-          {label:'Branches & wholesale', sub:sv.b2bCount+' invoices and credit notes', amount:sv.b2b, next:lvlInvoices('Branches & wholesale', [])}]}));
+  document.getElementById('k-sales').onclick = () => pushSheet(async () => {
+    const rows = [
+      {label:'Tills', sub:sv.posCount+' POS orders', amount:sv.pos, next:lvlPosOrders('Tills', [])},
+      {label:'Wholesale', sub:sv.whlCount+' invoices and credit notes', amount:sv.whl, next:lvlInvoices('Wholesale', [])}
+    ];
+    return {title:'Sales · '+r.label, sub:tillLabel(), total:sv.total, rows:rows};
+  });
   document.getElementById('k-orders').onclick = () => pushSheet(lvlPosOrders('POS orders', []));
   document.getElementById('k-best').onclick = () => { STATE.day = best.ms; STATE.range = null; STATE.tab = 'today'; paint(); };
   document.getElementById('k-purch').onclick = () => pushSheet(async () => {
     const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
-      ['invoice_date','>=',bhDateString(r.from)],['invoice_date','<=',bhDateString(cmpTo-DAY)]],
+      ['invoice_date','>=',bhDateString(r.from)],['invoice_date','<=',bhDateString(cmpTo-DAY)]].concat(coDom()),
       ['name','partner_id','amount_total'], {limit:600, order:'amount_total desc'});
     const by = {}; rows.forEach(b => { const nm = b.partner_id?b.partner_id[1]:'—';
       by[nm] = by[nm] || {label:nm, amount:0, n:0}; by[nm].amount += b.amount_total||0; by[nm].n++; });
@@ -1033,22 +1474,20 @@ async function renderMonth(seq){
   });
   document.getElementById('k-ret').onclick = () => pushSheet(lvlInvoices('Returns · '+r.label, [['move_type','=','out_refund']]));
   document.getElementById('k-paid').onclick = () => pushSheet(async () => {
-    const rows = await searchRead('account.payment', supPayDom(r.from, r.to),
-      ['partner_id','amount','date','journal_id'], {limit:600, order:'amount desc'});
+    // Same definition as the card, and it shows the split it is made of.
+    const sp = await supplierPayments(r.from, r.to);
     const tdy = bhDateString(todayMs);
-    const pdt = rows.filter(p => p.date > tdy).reduce((s,p) => s + (p.amount||0), 0);
+    const rows = sp.rows.slice().sort((a,b) => (b.amount||0) - (a.amount||0));
     return {title:'Paid to suppliers · '+r.label,
-      sub:rows.length+' payments'+(pdt > 0 ? ' · incl. post-dated '+f3(pdt) : ''),
+      sub:'bank '+f3(sp.bank)+' · cash '+f3(sp.cash)
+         +(sp.legCount ? ' · '+sp.legCount+' internal legs left out ('+f3(sp.legs)+')' : '')
+         +(sp.postDated > 0 ? ' · incl. post-dated '+f3(sp.postDated) : ''),
       rows:rows.map(p => ({label:p.partner_id?p.partner_id[1]:'—',
-        sub:p.date+(p.date > tdy ? ' · post-dated' : ''),
+        sub:p.date+(p.date > tdy ? ' · post-dated' : '')+(p.journal_id?' · '+p.journal_id[1]:''),
         amount:p.amount||0}))};
   });
-  body.querySelectorAll('[data-ch]').forEach(el => el.onclick = () => {
-    const k = el.dataset.ch, c = ch.find(x => x.key === k);
-    if (k === 'b2b') return pushSheet(lvlInvoices('Branches & wholesale', []));
-    const ids = Object.keys(PM).filter(id => PM[id].channel === k).map(Number);
-    pushSheet(lvlPosOrders(c.label, [['payment_ids.payment_method_id','in',ids]], r.label+' · '+f3(c.amount)+' '+CUR));
-  });
+  body.querySelectorAll('[data-ch]').forEach(el => el.onclick = () =>
+    chanDrill(ch.find(x => x.key === el.dataset.ch)));
   body.querySelectorAll('[data-cust]').forEach(el => el.onclick = () => {
     const id = +el.dataset.cust, c = cust.find(x => x.id === id);
     pushSheet(lvlInvoices(c.name, [['partner_id','=',id]], r.label+' · net '+f3(c.net)+' '+CUR));
@@ -1077,6 +1516,191 @@ async function weeklySeries(from, to){
   return out;
 }
 
+/* ======================= RENDER: DRIVERS ======================= */
+async function renderDrivers(seq){
+  const body = document.getElementById('body');
+  const r = rangeNow();
+  const drivers = await driversData(r.from, r.to);
+  let h = '';
+
+  if (!drivers.length){
+    commit(seq, '<div class="card"><div class="sh-empty">No driver activity in '
+      + esc(r.label) + (tillCfg() ? ' for ' + esc(tillLabel()) : '') + '.</div></div>');
+    return;
+  }
+
+  const tot = drivers.reduce((s,d) => s + d.sales, 0);
+  const totR = drivers.reduce((s,d) => s + d.repl, 0);
+  h += '<div class="card"><div class="lab">Driver sales · ' + esc(r.label) + ' · ' + esc(tillLabel()) + '</div>'
+     + '<div class="big">' + f0(tot) + '<small>' + CUR + '</small></div>'
+     + '<div class="sub">' + drivers.length + ' driver' + (drivers.length === 1 ? '' : 's')
+     + ' active · replacements <b>' + f3(totR) + '</b>'
+     + (tot ? ' (' + pct(totR, tot).toFixed(1) + '% of sales)' : '') + '</div></div>';
+
+  /* One row per driver. Two figures, both tappable: the detail lives in the
+     sheets rather than on the row, so the list stays readable on a phone
+     however many drivers are out. */
+  h += '<div class="h"><span>Drivers</span><a>tap a figure · ' + CUR + '</a></div><div class="card">'
+     + '<div class="li lih"><div class="a">Driver</div>'
+     + '<div class="b">Sales</div><div class="b">Replaced</div></div>'
+     + drivers.map(d =>
+         '<div class="li" style="cursor:default">'
+         + '<div class="a">' + escd.driver
+         + '<small>' + esc(d.till) + '</small></div>'
+         + '<div class="b tap" data-sales="' + d.key + '">' + f0(d.sales)
+         + '<small>sales</small></div>'
+         + '<div class="b tap" data-repl="' + d.key + '" style="color:'
+         + (d.repl ? 'var(--bad)' : 'var(--mut)') + '">' + f3(d.repl)
+         + '<small>replacement</small></div>'
+         + '</div>').join('')
+     + '</div>';
+  if (!commit(seq, h)) return;   // a newer paint started while this loaded
+
+  const partsOf = d => Object.values(d.byPartner)
+    .filter(p => Math.abs(p.sales) > 0.0005 || Math.abs(p.repl) > 0.0005);
+
+  /* Sheet 1: this driver's sales, grocery by grocery. */
+  body.querySelectorAll('[data-sales]').forEach(el => el.onclick = () => {
+    const d = drivers.find(x => String(x.key) === el.dataset.sales);
+    if (!d) return;
+    pushSheet(async () => {
+      const rr = rangeNow();
+      const rows = partsOf(d).filter(p => Math.abs(p.sales) > 0.0005)
+        .sort((a,b) => b.sales - a.sales)
+        .map(p => ({label:p.name, sub:f0(p.orders) + ' order' + (p.orders === 1 ? '' : 's'),
+                    amount:p.sales,
+                    next:lvlPosOrders(p.name,
+                      d.dom.concat([['partner_id','=',p.id]]),
+                      d.driver + ' · ' + rr.label)}));
+      rows.push({label:'TOTAL', sub:f0(d.orders) + ' orders', amount:d.sales});
+      return {title:d.driver, sub:'Sales by grocery · ' + rr.label,
+              total:d.sales, rows:rows};
+    });
+  });
+
+  /* Sheet 2: the same driver's replacements, with what each grocery costs
+     as a share of what it buys. */
+  body.querySelectorAll('[data-repl]').forEach(el => el.onclick = () => {
+    const d = drivers.find(x => String(x.key) === el.dataset.repl);
+    if (!d || !d.repl) return;
+    pushSheet(async () => {
+      const rr = rangeNow();
+      const rows = partsOf(d).filter(p => Math.abs(p.repl) > 0.0005)
+        .sort((a,b) => b.repl - a.repl)
+        .map(p => ({label:p.name,
+                    sub:f0(p.replLines) + ' line' + (p.replLines === 1 ? '' : 's')
+                        + ' · ' + (p.sales ? pct(p.repl, p.sales).toFixed(1) + '% of its sales'
+                                           : 'no sales'),
+                    amount:p.repl,
+                    next:lvlReplacementProducts(d, p, rr)}));
+      rows.push({label:'TOTAL',
+                 sub:d.sales ? pct(d.repl, d.sales).toFixed(1) + '% of this driver’s sales' : '',
+                 amount:d.repl});
+      return {title:d.driver, sub:'Replacements by grocery · ' + rr.label,
+              total:d.repl, rows:rows};
+    });
+  });
+}
+
+/* Level 2 of the replacement sheet: what was actually replaced. */
+function lvlReplacementProducts(d, p, rr){
+  return async () => {
+    const heads = await searchRead('pos.product.scrap',
+      [['scrap_type','=','replacement']].concat(d.dom, [['partner_id','=',p.id],
+       ['date','>=',odooDT(rr.from)], ['date','<',odooDT(rr.to)]]),
+      ['date'], {limit:2000});
+    const lines = heads.length ? await searchRead('pos.product.scrap.line',
+      [['scrap_id','in',heads.map(x => x.id)]],
+      ['product_id','quantity','total_price'], {limit:4000}) : [];
+    const byProd = {};
+    lines.forEach(l => {
+      const k = l.product_id ? l.product_id[1] : '—';
+      byProd[k] = byProd[k] || {label:stripCode(k), qty:0, amount:0};
+      byProd[k].qty += l.quantity || 0;
+      byProd[k].amount += l.total_price || 0;
+    });
+    return {title:p.name, sub:'Replaced products · ' + d.driver + ' · ' + rr.label,
+      rows:Object.values(byProd).sort((a,b) => b.amount - a.amount)
+        .map(v => ({label:v.label, qty:'×' + f0(v.qty), amount:v.amount}))};
+  };
+}
+
+/* ======================= RENDER: CUSTOMERS ======================= */
+async function renderCustomers(seq){
+  const body = document.getElementById('body');
+  const r = rangeNow();
+  const [whole, van] = await Promise.all([
+    wholesaleCustomers(r.from, r.to),
+    vanCustomers(r.from, r.to)
+  ]);
+  const T = whole.reduce((a,c) => ({inv:a.inv+c.inv, cn:a.cn+c.cn, net:a.net+c.net, n:a.n+c.n}),
+                         {inv:0, cn:0, net:0, n:0});
+  const vTot = van.reduce((s,c) => s + c.amount, 0);
+  const vOrders = van.reduce((s,c) => s + c.orders, 0);
+  let h = '';
+
+  h += '<div class="card"><div class="lab">Wholesale on credit · ' + esc(r.label)
+     + ' · ' + esc(tillLabel()) + '</div>'
+     + '<div class="big">' + f0(T.net) + '<small>' + CUR + '</small></div>'
+     + '<div class="sub">Invoices <b>' + f3(T.inv) + '</b> · Credit notes <b>' + f3(T.cn)
+     + '</b> · ' + whole.length + ' customer' + (whole.length === 1 ? '' : 's')
+     + ' · ' + T.n + ' documents</div></div>';
+
+  h += '<div class="h"><span>Wholesale customers</span><a>tap a figure · ' + CUR + '</a></div><div class="card">'
+     + '<div class="li lih"><div class="a">Customer</div><div class="b">Invoices</div>'
+     + '<div class="b">Credited</div><div class="b">Net</div></div>'
+     + (whole.length ? whole.map(c =>
+         '<div class="li" style="cursor:default"><div class="a">' + esc(c.name)
+         + '<small>' + c.n + ' document' + (c.n === 1 ? '' : 's') + '</small></div>'
+         + '<div class="b tap" data-cinv="' + c.id + '">' + f0(c.inv) + '<small>invoices</small></div>'
+         + '<div class="b tap" data-ccn="' + c.id + '" style="color:'
+         + (c.cn ? 'var(--bad)' : 'var(--mut)') + '">' + f3(c.cn) + '<small>credit notes</small></div>'
+         + '<div class="b tap" data-cnet="' + c.id + '">' + f0(c.net) + '<small>net</small></div></div>').join('')
+         + '<div class="li" style="border-top:1px solid var(--line);cursor:default">'
+         + '<div class="a"><b>TOTAL</b><small>' + T.n + ' documents</small></div>'
+         + '<div class="b">' + f0(T.inv) + '</div><div class="b">' + f3(T.cn) + '</div>'
+         + '<div class="b">' + f0(T.net) + '</div></div>'
+       : '<div class="sh-empty">No invoices in this period.</div>')
+     + '</div>';
+
+  h += '<div class="h"><span>Cash customers (van)</span><a>paid on delivery · apps excluded</a></div><div class="card">'
+     + '<div class="li lih"><div class="a">Customer</div><div class="q">Orders</div>'
+     + '<div class="b">Amount</div></div>'
+     + (van.length ? van.map(c =>
+         '<div class="li" data-vc="' + c.id + '"><div class="a">' + esc(c.name) + '</div>'
+         + '<div class="q">' + f0(c.orders) + '</div>'
+         + '<div class="b">' + f3(c.amount) + '</div><span class="chev">›</span></div>').join('')
+         + '<div class="li" style="border-top:1px solid var(--line);cursor:default">'
+         + '<div class="a"><b>TOTAL</b><small>' + van.length + ' groceries</small></div>'
+         + '<div class="q">' + f0(vOrders) + '</div><div class="b">' + f0(vTot) + '</div></div>'
+       : '<div class="sh-empty">No van sales to named customers.</div>')
+     + '</div>';
+  if (!commit(seq, h)) return;   // a newer paint started while this loaded
+
+  const find = id => whole.find(x => x.id === id);
+  body.querySelectorAll('[data-cinv]').forEach(el => el.onclick = () => {
+    const c = find(+el.dataset.cinv);
+    pushSheet(lvlInvoices(c.name, [['partner_id','=',c.id], ['move_type','=','out_invoice']],
+      r.label + ' · invoices · ' + f3(c.inv) + ' ' + CUR));
+  });
+  body.querySelectorAll('[data-ccn]').forEach(el => el.onclick = () => {
+    const c = find(+el.dataset.ccn);
+    if (!c.cn) return;
+    pushSheet(lvlInvoices(c.name, [['partner_id','=',c.id], ['move_type','=','out_refund']],
+      r.label + ' · credit notes · ' + f3(c.cn) + ' ' + CUR));
+  });
+  body.querySelectorAll('[data-cnet]').forEach(el => el.onclick = () => {
+    const c = find(+el.dataset.cnet);
+    pushSheet(lvlInvoices(c.name, [['partner_id','=',c.id]],
+      r.label + ' · invoices and credit notes · net ' + f3(c.net) + ' ' + CUR));
+  });
+  body.querySelectorAll('[data-vc]').forEach(el => el.onclick = () => {
+    const c = van.find(x => x.id === +el.dataset.vc);
+    pushSheet(lvlPosOrders(c.name, [['partner_id','=',c.id]],
+      r.label + ' · ' + f0(c.orders) + ' orders paid on delivery'));
+  });
+}
+
 /* ======================= RENDER: MONEY ======================= */
 async function renderMoney(seq){
   const body = document.getElementById('body');
@@ -1085,7 +1709,7 @@ async function renderMoney(seq){
   const rTot = Math.max(rc.total, 0.001), pTot = Math.max(pa.total, 0.001);
   let h = '';
 
-  h += '<div class="card tap" id="m-recv"><div class="lab">Customers owe you</div>'
+  h += '<div class="card tap" id="m-recv"><div class="lab">Customers owe you · '+esc(tillLabel())+'</div>'
      + '<div class="big">'+f0(rc.total)+'<small>'+CUR+'</small></div>'
      + '<div class="age">'
      + '<i style="width:'+(rc.b1/rTot*100)+'%;background:#9DB89F"></i>'
@@ -1134,7 +1758,7 @@ async function renderMoney(seq){
 
   const custDocs = (dom, title, sub) => async () => {
     const rows = await searchRead('account.move', [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
-      ['payment_state','in',['not_paid','partial']]].concat(dom),
+      ['payment_state','in',['not_paid','partial']]].concat(coDom()).concat(dom),
       ['name','partner_id','amount_residual','invoice_date_due','payment_state'], {limit:600, order:'amount_residual desc'});
     return {title:title, sub:sub || rows.length+' documents',
       rows:rows.map(r => ({label:r.partner_id?r.partner_id[1]:'—',
@@ -1156,7 +1780,7 @@ async function renderMoney(seq){
   });
   const vendDocs = (dom, title, sub) => async () => {
     const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
-      ['payment_state','in',['not_paid','partial']]].concat(dom),
+      ['payment_state','in',['not_paid','partial']]].concat(coDom()).concat(dom),
       ['name','partner_id','amount_residual','amount_total','invoice_date_due','payment_state'], {limit:800, order:'amount_residual desc'});
     return {title:title, sub:sub || rows.length+' bills',
       rows:rows.map(r => ({label:r.partner_id?r.partner_id[1]:'—',
@@ -1182,16 +1806,27 @@ async function renderMoney(seq){
   });
 }
 
-/* ======================= HEADER / NAV / PAINT ======================= */
+/* ======================= HEADER / TILLS / NAV / PAINT ======================= */
+function paintTills(){
+  const b = document.getElementById('br');
+  if (!TILLS.length){ b.innerHTML = ''; return; }   // before the first load
+  b.innerHTML = TILLS.map(x =>
+    '<button data-br="'+x.key+'" class="'+(x.key===STATE.till?'on':'')+'">'+esc(x.label)+'</button>').join('');
+  b.querySelectorAll('[data-br]').forEach(el => el.onclick = () => {
+    if (STATE.till === el.dataset.br) return;
+    STATE.till = el.dataset.br;
+    closeSheet(); paint();
+  });
+}
 function paintHeader(){
   const d = document.getElementById('dctl');
   if (STATE.range){
     d.innerHTML = '<button class="ar" id="pv">‹</button><span class="lbl">'+esc(STATE.range.label)+'</span>'
                 + '<button class="ar" id="nx">›</button><button class="cust on" id="cu">Custom</button>';
-  } else if (STATE.tab === 'month'){
+  } else if (MONTHISH(STATE.tab)){
     d.innerHTML = '<button class="ar" id="pv">‹</button><span class="lbl">'+esc(mLabel(STATE.mon.y,STATE.mon.m))+'</span>'
                 + '<button class="ar" id="nx">›</button><button class="cust" id="cu">Custom</button>';
-  } else if (STATE.tab === 'today'){
+  } else if (DAYISH(STATE.tab)){
     d.innerHTML = '<button class="ar" id="pv">‹</button><span class="lbl">'+esc(STATE.day===todayMs?'Today':dLabel(STATE.day))+'</span>'
                 + '<button class="ar" id="nx">›</button><button class="cust" id="cu">Custom</button>';
   } else {
@@ -1203,13 +1838,14 @@ function paintHeader(){
   if (cu) cu.onclick = () => togglePicker();
   document.querySelectorAll('.nav button').forEach(b =>
     b.classList.toggle('on', b.dataset.tab === STATE.tab));
+  paintTills();
 }
 function step(dir){
   if (STATE.range){
     const span = STATE.range.to - STATE.range.from;
     STATE.range = {from:STATE.range.from + dir*span, to:STATE.range.to + dir*span, label:'custom range'};
     STATE.range.label = dShort(STATE.range.from)+' – '+dShort(STATE.range.to-DAY);
-  } else if (STATE.tab === 'month'){
+  } else if (MONTHISH(STATE.tab)){
     let y = STATE.mon.y, m = STATE.mon.m + dir;
     if (m > 12){ m = 1; y++; } if (m < 1){ m = 12; y--; }
     STATE.mon = {y:y, m:m};
@@ -1233,7 +1869,9 @@ function applyRange(fromStr, toStr, label){
   const t = Date.parse(toStr   + 'T00:00:00Z') - TZ_OFFSET_MIN*60000 + DAY;
   if (isNaN(f) || isNaN(t) || t <= f) return;
   STATE.range = {from:f, to:t, label:label || (dShort(f)+' – '+dShort(t-DAY))};
-  STATE.tab = 'month';
+  // Stay where you are if this tab can show a range; only Today and Money,
+  // which cannot, hand you over to Month.
+  if (!RANGEABLE(STATE.tab)) STATE.tab = 'month';
   document.getElementById('pick').classList.remove('on');
   paint();
 }
@@ -1243,20 +1881,35 @@ function preset(k){
   if (k === 'yesterday') return applyRange(bhDateString(tm-DAY), bhDateString(tm-DAY), 'Yesterday');
   if (k === 'thisweek'){ const s = tm - dow*DAY; return applyRange(bhDateString(s), bhDateString(tm), 'This week'); }
   if (k === 'lastweek'){ const s = tm - (dow+7)*DAY; return applyRange(bhDateString(s), bhDateString(s+6*DAY), 'Last week'); }
-  if (k === 'thismonth'){ STATE.range = null; STATE.mon = {y:t.y,m:t.m}; STATE.tab = 'month';
-    document.getElementById('pick').classList.remove('on'); return paint(); }
-  if (k === 'lastmonth'){ let y=t.y,m=t.m-1; if(m<1){m=12;y--;} STATE.range=null; STATE.mon={y:y,m:m}; STATE.tab='month';
-    document.getElementById('pick').classList.remove('on'); return paint(); }
+  // A whole month means different things on different tabs. Month can simply
+  // move its month pointer; a day-based tab has no month pointer, so the same
+  // request has to become an explicit range or it would silently show one day.
+  const wholeMonth = (y, m, lbl) => {
+    if (MONTHISH(STATE.tab)){
+      STATE.range = null; STATE.mon = {y:y, m:m};
+      document.getElementById('pick').classList.remove('on');
+      return paint();
+    }
+    const first = bhMidnightUtcMs(y, m, 1);
+    const nxt = m === 12 ? {y:y+1, m:1} : {y:y, m:m+1};
+    const last = bhMidnightUtcMs(nxt.y, nxt.m, 1) - DAY;
+    return applyRange(bhDateString(first), bhDateString(last), lbl);
+  };
+  if (k === 'thismonth') return wholeMonth(t.y, t.m, 'This month');
+  if (k === 'lastmonth'){ let y=t.y, m=t.m-1; if(m<1){m=12;y--;} return wholeMonth(y, m, 'Last month'); }
 }
-/* Tapping a tab while the previous one is still loading used to be dropped:
-   paint() returned early and nothing re-ran, so the body kept the old tab's
-   content under the new tab's header.
+/* Tapping a tab while the previous one is still loading used to be dropped on
+   the floor: paint() returned early and nothing ever re-ran, so the body kept
+   the old tab's content under the new tab's header - driver figures under a
+   Customers heading. Two parts to the fix.
 
    PAINT_PENDING remembers that a newer paint was asked for, and the in-flight
-   one runs it as it finishes, so no tap is lost. PAINT_SEQ is a token taken at
-   the start of each paint; a render only writes through commit(), which
-   refuses once a newer paint has begun, so a slow query landing late cannot
-   repaint a screen that has already moved on. */
+   one runs it as it finishes, so no tap is lost.
+
+   PAINT_SEQ is a token taken at the start of each paint. A render only writes
+   to the page through commit(), which refuses if a newer paint has started
+   since. A slow query that lands late can no longer overwrite the screen that
+   replaced it - the stale answer is dropped rather than shown. */
 let PAINT_SEQ = 0;
 let PAINT_PENDING = false;
 
@@ -1278,21 +1931,34 @@ async function paint(){
                  + '<div class="card"><div class="skel" style="width:60%"></div></div>';
   try{
     if (!UID) await authenticate();
+    await loadConfigs();
     if (STATE.tab === 'money') await renderMoney(seq);
+    else if (STATE.tab === 'drivers') await renderDrivers(seq);
+    else if (STATE.tab === 'customers') await renderCustomers(seq);
     else if (STATE.tab === 'month' || STATE.range) await renderMonth(seq);
     else await renderToday(seq);
   }catch(e){
     console.error('paint error', e);
+    if (e && e.unauthorized){
+      // The password stopped working (changed in the Worker, or the session
+      // was tampered with). Drop it and bring the gate back rather than
+      // leaving a dead screen.
+      forgetKey();
+      STATE.loading = false;
+      location.reload();
+      return;
+    }
     commit(seq, '<div class="card"><div class="err">Could not load the data.<br>'
-      + esc(String(e && e.message || e).slice(0,140))+'<br><button onclick="paint()">Try again</button></div></div>');
+      + esc(String(e && e.message || e).slice(0,160))+'<br><button onclick="paint()">Try again</button></div></div>');
   }finally{
     STATE.loading = false;
+    // Someone tapped while this was loading: honour the newest request.
     if (PAINT_PENDING){ PAINT_PENDING = false; paint(); }
   }
 }
 function go(tab){
   STATE.tab = tab;
-  if (tab !== 'month') STATE.range = null;
+  if (!RANGEABLE(tab)) STATE.range = null;
   const p = document.getElementById('pick'); if (p) p.classList.remove('on');
   closeSheet(); paint();
 }
@@ -1307,30 +1973,25 @@ function boot(){
   refreshTimer = setInterval(() => { if (!SHEET.length) paint(); }, REFRESH_MS);
 }
 
-
-/* ---------- bridge for the password gate (reused verbatim from v1) ----------
-   v1 had a light/dark toggle and an init(); v2 is a single beige theme, so
-   applyTheme is a no-op and init() reveals the app and starts it. */
-function applyTheme(){ /* v2 ships one theme */ }
 function init(){
   const a = document.getElementById('app');
   if (a) a.style.display = '';
   boot();
 }
 
-/* ---------- PASSWORD GATE ----------
-   The page used to hold GATE_HASH, the SHA-256 of the password, and compare
-   locally. That published the hash alongside the page it protected and guarded
-   only the UI: the proxy behind it accepted anyone.
+/* ---------- PASSWORD GATE (checked by the Worker, not here) ----------
+   There is deliberately no hash in this file. An earlier version kept a
+   SHA-256 of the password here, which was published along with it and so
+   protected nothing: anyone could read the hash out of the page source.
 
-   Now the typed value is sent as the X-Dash-Key header on every request and
-   compared against a Worker secret. The page stores nothing the visitor could
-   not already type, the Worker answers 401 when it does not match, and a wrong
-   key is rejected server-side where the rejection counts.
+   Now the password is sent as the X-Dash-Key header on every request and
+   compared against a Worker secret. The page never stores anything the visitor
+   could not already type, the Worker answers 401 when it does not match, and
+   wrong passwords are rejected server-side where the rejection counts.
 
-   The value is held in memory and mirrored to sessionStorage so a refresh does
-   not ask again; it clears when the browser closes, and is discarded the moment
-   the Worker rejects it.                                                    */
+   The typed value is held in memory and mirrored to sessionStorage so a
+   refresh does not ask again; it clears when the browser closes. It is
+   discarded the moment the Worker rejects it.                              */
 const GATE_STORE = 'pista_dash_key';
 try { DASH_KEY = sessionStorage.getItem(GATE_STORE) || null; } catch(e){ DASH_KEY = null; }
 
@@ -1379,10 +2040,10 @@ async function submitGate(ev){
   }
 }
 async function bootGate(){
-  // Apply the saved theme first so the page behind the gate is already themed.
-  let saved = 'light';
-  try { saved = localStorage.getItem('pista_theme') || 'light'; } catch(e){}
-  applyTheme(saved);
+  // Theme first, so the gate card itself is already in the right palette.
+  applyTheme(savedTheme());
+  const tb = document.getElementById('themeBtn');
+  if (tb) tb.addEventListener('click', toggleTheme);
   const {form, inp} = gateEls();
   form.addEventListener('submit', submitGate);
   if (DASH_KEY){
@@ -1390,7 +2051,7 @@ async function bootGate(){
     try { await tryKey(); unlockDashboard(); return; }
     catch(e){ forgetKey(); }
   }
-  if (inp) inp.focus();
+  inp.focus();
 }
 document.addEventListener('DOMContentLoaded', bootGate);
 </script>

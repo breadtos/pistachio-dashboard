@@ -61,22 +61,21 @@ const ORM_METHODS = new Set(['search_read', 'read_group', 'search_count', 'read'
 
 // For execute_kw: the model named in param 4.
 const MODELS = new Set([
-  // exactly the models the dashboard calls today
+  // exactly what the dashboard calls - nothing speculative
   'pos.order',
   'pos.order.line',
   'pos.payment',
   'pos.payment.method',
+  'pos.config',            // till names for the selector and internal scrap
   'report.pos.order',
   'account.move',
   'account.move.line',
   'account.payment',
-  'product.product',
-  'product.category',
-  'mrp.bom',
-  // added for the Customers and Scrap tabs still to be built
-  'res.partner',
   'pos.product.scrap',
   'pos.product.scrap.line',
+  // A driver is an employee, not a till: Pistachio's tills are "POS 1"/"POS 2",
+  // so the Drivers tab reads job_title here instead of matching a till name.
+  'hr.employee',
 ]);
 
 // Pistachio Sweets is a single company (id 1, no branches). Forced into every

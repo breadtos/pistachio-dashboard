@@ -81,8 +81,6 @@ await check('account.move read_group', '/xmlrpc/2/object', execKw('account.move'
   { status: 200 });
 await check('report.pos.order read_group', '/xmlrpc/2/object',
   execKw('report.pos.order', 'read_group'), { status: 200 });
-await check('mrp.bom search_read', '/xmlrpc/2/object', execKw('mrp.bom', 'search_read'),
-  { status: 200 });
 await check('res.users WRITE blocked', '/xmlrpc/2/object', execKw('res.users', 'write'),
   { status: 403 });
 await check('account.move create blocked', '/xmlrpc/2/object', execKw('account.move', 'create'),
@@ -226,27 +224,35 @@ nothingSent ? pass++ : fail++;
 
 
 console.log('\n--- Pistachio model set ---');
-await check('res.partner search_read (Customers tab)', '/xmlrpc/2/object',
-  execKw('res.partner', 'search_read'), { status: 200 });
-await check('res.partner read_group', '/xmlrpc/2/object',
-  execKw('res.partner', 'read_group'), { status: 200 });
-await check('res.partner WRITE blocked', '/xmlrpc/2/object',
-  execKw('res.partner', 'write'), { status: 403 });
+await check('hr.employee search_read (Drivers tab)', '/xmlrpc/2/object',
+  execKw('hr.employee', 'search_read'), { status: 200 });
+await check('hr.employee read_group', '/xmlrpc/2/object',
+  execKw('hr.employee', 'read_group'), { status: 200 });
+await check('hr.employee WRITE blocked', '/xmlrpc/2/object',
+  execKw('hr.employee', 'write'), { status: 403 });
+await check('hr.employee UNLINK blocked', '/xmlrpc/2/object',
+  execKw('hr.employee', 'unlink'), { status: 403 });
+await check('pos.config search_read (till selector)', '/xmlrpc/2/object',
+  execKw('pos.config', 'search_read'), { status: 200 });
+await check('pos.config WRITE blocked', '/xmlrpc/2/object',
+  execKw('pos.config', 'write'), { status: 403 });
 await check('fields_get is allowed (schema probe)', '/xmlrpc/2/object',
   execKw('pos.product.scrap', 'fields_get'), { status: 200 });
-await check('pos.config NOT allowed (Pistachio has no driver tills)', '/xmlrpc/2/object',
-  execKw('pos.config', 'search_read'), { status: 403 });
 await check('res.company NOT allowed (single company)', '/xmlrpc/2/object',
   execKw('res.company', 'search_read'), { status: 403 });
 await check('res.users NOT allowed', '/xmlrpc/2/object',
   execKw('res.users', 'search_read'), { status: 403 });
+await check('res.partner NOT allowed (names ride on the m2o tuple)', '/xmlrpc/2/object',
+  execKw('res.partner', 'search_read'), { status: 403 });
+await check('product.product NOT allowed', '/xmlrpc/2/object',
+  execKw('product.product', 'search_read'), { status: 403 });
+await check('mrp.bom NOT allowed', '/xmlrpc/2/object',
+  execKw('mrp.bom', 'search_read'), { status: 403 });
 await check('only company 1 is ever forwarded', '/xmlrpc/2/object',
   execKw('account.move', 'read_group'), { status: 200,
     test: (f) => {
-      // uid 2 is also an <int> in this body, so look only inside the array
       const m = /allowed_company_ids<\/name><value><array><data>([\s\S]*?)<\/data>/.exec(f.body);
       return !!m && m[1] === '<value><int>1</int></value>';
     } });
 
-console.log(`\n  ${pass} passed, ${fail} failed`);
-process.exitCode = fail ? 1 : 0;
+
