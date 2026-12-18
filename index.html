@@ -720,9 +720,9 @@ async function supplierPayments(from, to){
   const FLD = ['partner_id','amount','date','memo','journal_id'];
   const [bank, cash, clear] = await Promise.all([
     searchRead('account.payment', base.concat([['journal_id.type','=','bank']]), FLD,
-      {limit:2000, order:'date desc'}),
+      {limit:2000, order:'date asc'}),
     searchRead('account.payment', base.concat([['journal_id.type','=','cash']]), FLD,
-      {limit:2000, order:'date desc'}),
+      {limit:2000, order:'date asc'}),
     EXCLUDE_INTERNAL_LEGS
       ? searchRead('account.move', [['ref','like',CLEARING_PREFIX],
           ['date','>=',bhDateString(from - 31*DAY)], ['date','<=',bhDateString(to + 31*DAY)]],
@@ -1276,7 +1276,9 @@ function lvlPosOrders(title, extraDom, sub){
   return async () => {
     const r = rangeNow();
     const rows = await searchRead('pos.order', posDom(r.from,r.to).concat(extraDom||[]),
-      ['name','amount_total','date_order','partner_id','config_id'], {limit:400, order:'amount_total desc'});
+      ['name','amount_total','date_order','partner_id','config_id'],
+      // individual orders read as a timeline: earliest first
+      {limit:400, order:'date_order asc'});
     return {title:title, sub:sub || (r.label+' · '+rows.length+' orders'),
       rows: rows.map(o => ({label:o.name,
         sub:fmtClock(o.date_order)+' · '+(o.config_id?o.config_id[1]:'—')
@@ -1290,10 +1292,12 @@ function lvlInvoices(title, extraDom, sub, domFn){
     const base = (domFn || whlDom)(r.from, r.to);
     const rows = await searchRead('account.move', base.concat(extraDom||[]),
       ['name','amount_total_signed','invoice_date','partner_id','move_type','payment_state'],
-      {limit:400, order:'amount_total_signed desc'});
+      // invoice_date is a Date in Odoo, with no time of day, so name breaks ties
+      {limit:400, order:'invoice_date asc, name asc'});
     return {title:title, sub:sub || (r.label+' · '+rows.length+' documents'),
       rows: rows.map(m => ({label:m.name || '(draft)',
-        sub:(m.partner_id?m.partner_id[1]:'—')+' · '+valueState(m.payment_state),
+        sub:(m.invoice_date||'—')+' · '+(m.partner_id?m.partner_id[1]:'—')
+                            +' · '+valueState(m.payment_state),
         tag:m.move_type==='out_refund'?'return':null,
         amount:m.amount_total_signed||0, next:lvlInvoiceLines(m.id, m.name||'Document')}))};
   };
@@ -1379,9 +1383,11 @@ async function renderToday(seq){
     const rr = rangeNow();
     const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
       ['invoice_date','>=',bhDateString(rr.from)],['invoice_date','<=',bhDateString(rr.to-DAY)]].concat(coDom()),
-      ['name','partner_id','amount_total','invoice_date'], {limit:400, order:'amount_total desc'});
+      ['name','partner_id','amount_total','invoice_date'],
+        {limit:400, order:'invoice_date asc, name asc'});
     return {title:'Purchases', sub:rr.label+' · '+rows.length+' bills',
-      rows:rows.map(b => ({label:b.partner_id?b.partner_id[1]:'—', sub:b.name, amount:b.amount_total||0,
+      rows:rows.map(b => ({label:b.partner_id?b.partner_id[1]:'—',
+          sub:(b.invoice_date||'—')+' · '+b.name, amount:b.amount_total||0,
         next:lvlInvoiceLines(b.id, b.name)}))};
   });
   body.querySelectorAll('[data-ch]').forEach(el => el.onclick = () =>
@@ -1532,7 +1538,9 @@ async function renderMonth(seq){
     // Same definition as the card, and it shows the split it is made of.
     const sp = await supplierPayments(r.from, r.to);
     const tdy = bhDateString(todayMs);
-    const rows = sp.rows.slice().sort((a,b) => (b.amount||0) - (a.amount||0));
+    // individual payments: earliest first, not biggest first
+    const rows = sp.rows.slice().sort((a,b) =>
+      String(a.date||'').localeCompare(String(b.date||'')) || (a.id||0) - (b.id||0));
     return {title:'Paid to suppliers · '+r.label,
       sub:'bank '+f3(sp.bank)+' · cash '+f3(sp.cash)
          +(sp.legCount ? ' · '+sp.legCount+' internal legs left out ('+f3(sp.legs)+')' : '')
@@ -1818,10 +1826,12 @@ async function renderMoney(seq){
   const custDocs = (dom, title, sub) => async () => {
     const rows = await searchRead('account.move', [['move_type','in',['out_invoice','out_refund']],['state','=','posted'],
       ['payment_state','in',['not_paid','partial']]].concat(coDom()).concat(dom),
-      ['name','partner_id','amount_residual','invoice_date_due','payment_state'], {limit:600, order:'amount_residual desc'});
+      ['name','partner_id','amount_residual','invoice_date','invoice_date_due','payment_state'],
+      {limit:600, order:'invoice_date asc, name asc'});
     return {title:title, sub:sub || rows.length+' documents',
       rows:rows.map(r => ({label:r.partner_id?r.partner_id[1]:'—',
-        sub:r.name+' · due '+(r.invoice_date_due||'—'), amount:r.amount_residual||0,
+        sub:(r.invoice_date||'—')+' · '+r.name+' · due '+(r.invoice_date_due||'—'),
+      amount:r.amount_residual||0,
         next:lvlInvoiceLines(r.id, r.name)}))};
   };
   document.getElementById('m-recv').onclick = () => pushSheet(async () => ({
@@ -1840,10 +1850,12 @@ async function renderMoney(seq){
   const vendDocs = (dom, title, sub) => async () => {
     const rows = await searchRead('account.move', [['move_type','=','in_invoice'],['state','=','posted'],
       ['payment_state','in',['not_paid','partial']]].concat(coDom()).concat(dom),
-      ['name','partner_id','amount_residual','amount_total','invoice_date_due','payment_state'], {limit:800, order:'amount_residual desc'});
+      ['name','partner_id','amount_residual','amount_total','invoice_date','invoice_date_due','payment_state'],
+      {limit:800, order:'invoice_date asc, name asc'});
     return {title:title, sub:sub || rows.length+' bills',
       rows:rows.map(r => ({label:r.partner_id?r.partner_id[1]:'—',
-        sub:r.name+' · due '+(r.invoice_date_due||'—')+' · '+valueState(r.payment_state),
+        sub:(r.invoice_date||'—')+' · '+r.name+' · due '+(r.invoice_date_due||'—')
+          +' · '+valueState(r.payment_state),
         amount:r.amount_residual||0, next:lvlInvoiceLines(r.id, r.name)}))};
   };
   document.getElementById('m-pay').onclick = () => pushSheet(async () => ({
