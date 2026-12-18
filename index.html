@@ -339,7 +339,7 @@ let DASH_KEY = null;
 
 /* ---------- tills ----------
    Pistachio is a single company, so there is no branch axis. The selector picks
-   a till instead (All tills / POS 1 / POS 2), read live from pos.config so a new
+   a till instead (All branches / POS 1 / POS 2), read live from pos.config so a new
    till appears on its own. */
 let CFGS = null;                 // {configId: {name}}
 let TILLS = [];                  // [{key, label, cfg}] - 'all' first
@@ -350,7 +350,7 @@ async function loadConfigs(){
     {limit:100, order:'name', context:{active_test:false}});
   CFGS = {};
   rows.forEach(r => { CFGS[r.id] = {name:r.name || ('POS ' + r.id)}; });
-  TILLS = [{key:'all', label:'All tills', cfg:null}].concat(
+  TILLS = [{key:'all', label:'All branches', cfg:null}].concat(
     rows.map(r => ({key:'c' + r.id, label:r.name || ('POS ' + r.id), cfg:r.id})));
   return CFGS;
 }
@@ -390,7 +390,7 @@ async function loadDriverCfgs(){
 }
 
 function tillCfg(){ const t = TILLS.find(x => x.key === STATE.till); return t ? t.cfg : null; }
-function tillLabel(){ const t = TILLS.find(x => x.key === STATE.till); return t ? t.label : 'All tills'; }
+function tillLabel(){ const t = TILLS.find(x => x.key === STATE.till); return t ? t.label : 'All branches'; }
 /** Config ids in scope: the selected till, or every till. */
 function cfgIds(){
   const c = tillCfg();
@@ -424,8 +424,8 @@ function payDom(f,t){
 
 /* ---------- channels: each entity keeps its own colour everywhere ---------- */
 const CH_META = {
-  shop: {label:'Counter',        color:'--shop', unit:'orders'},
-  drv:  {label:'Driver',         color:'--drv',  unit:'orders'},
+  shop: {label:'Showroom tills', color:'--shop', unit:'orders'},
+  drv:  {label:'Driver tills',   color:'--drv',  unit:'orders'},
   tal:  {label:'Talabat',        color:'--tal',  unit:'orders'},
   jah:  {label:'Jahez',          color:'--jah',  unit:'orders'},
   kee:  {label:'Keeta',          color:'--kee',  unit:'orders'},
